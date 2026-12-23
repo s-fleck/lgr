@@ -28,7 +28,7 @@ Environment-layered configs (`default:`/`qa:`/`prod:` merged externally, e.g. vi
 ### Modified Capabilities
 - `config-loading`: generalize function-valued (`ref:`/`code:`) argument resolution to arbitrary component constructor arguments, and add `enabled`-based component/logger toggling.
 - `config-validation`: validate the new `enabled` key (must be boolean) and validate `ref:`/`code:` forms in arbitrary argument positions using the existing safety rules (`allow_code`).
-- `config-schema`: extend the shipped JSON Schema to reflect `enabled` and the generalized function-value form.
+- `config-validation`: extend the shipped JSON Schema to reflect `enabled` and the generalized function-value form.
 
 ## Impact
 
