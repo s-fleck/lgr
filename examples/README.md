@@ -17,17 +17,15 @@ source("examples/01-basic-yaml-config/demo.R")
 Each `demo.R` is meant to be run interactively (`source()`'d or pasted line
 by line), not with `Rscript`. Every script prints what it's doing and what
 you should see, so you can compare expected vs. actual output as you go.
-Restart your R session (or run `lgr$config(NULL)`) between examples if you
-run more than one in the same session, since config state persists on the
-package-level `lgr` root logger.
+Run `basic_config()` between examples to log to the console again.
 
 ## Scenarios
 
 | Folder | What it exercises |
 | --- | --- |
 | `01-basic-yaml-config` | Loading a config from a file path vs. a YAML string vs. a `list`; chaining; `config(NULL)` reset |
-| `02-multi-logger-hierarchy` | Named `layouts`/`filters`/`appenders`, shared instances, descendant loggers, `propagate`, `disable_existing_loggers` |
+| `02-multi-logger-hierarchy` | Named `layouts`/`filters`/`appenders`, shared instances, descendant loggers, `propagate`, resetting of unlisted loggers |
 | `03-env-var-interpolation` | `${VAR}`, `${VAR:-default}`, type coercion, missing-variable error, `$${...}` escaping |
-| `04-safe-code-eval-gate` | `code:` rejected by default, name/`ref` references always allowed, opt-in via `allow_code = TRUE` |
+| `04-function-references` | Functions by name (`ref:`), functions in `list` configs, inline code is rejected |
 | `05-validation-errors` | Unknown keys, wrong types, dangling references, cycles, did-you-mean suggestions - and that the hierarchy is left untouched |
 | `06-json-and-rotation` | JSON config format, `AppenderFileRotating`, `LoggerGlue` |

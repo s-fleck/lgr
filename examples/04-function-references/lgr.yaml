@@ -4,5 +4,9 @@ loggers:
     appenders:
       console:
         class: AppenderConsole
-        threshold: info
+        layout:
+          class: LayoutJson
+          timestamp_fmt: { ref: "base::as.numeric" }
+    filters:
+      - ref: no_secrets
     exception_handler: lgr::default_exception_handler

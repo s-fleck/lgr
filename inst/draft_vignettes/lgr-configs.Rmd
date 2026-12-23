@@ -30,7 +30,7 @@ cat(readLines(cfg), sep = "\n")
 
 ```
 ```{r}
-print(lgr::lgr$config(cfg))
+print(lgr::load_config(cfg))
 ```
 ```{r}
 lgr$info("test")
@@ -47,7 +47,7 @@ cat(readLines(cfg), sep = "\n")
 ```
 
 ```{r}
-print(lgr::lgr$config(cfg))
+print(lgr::load_config(cfg))
 
 ```
 ```{r echo = TRUE, comment="#>"}

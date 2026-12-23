@@ -90,21 +90,7 @@
 #'
 #' lg$config(NULL)  # resets logger to unconfigured state
 #'
-#' # Via a declarative config (see ?config for the full format)
-#' cfg <- "
-#' loggers:
-#'   test:
-#'     threshold: error
-#'     propagate: false
-#'     appenders:
-#'       console:
-#'         class: AppenderConsole
-#'         threshold: info
-#' "
-#'
-#' lgr$config(cfg)
-#' lg$config(NULL)
-#' lgr$config(NULL)
+#' # Use load_config() to configure all loggers with a config file, see ?config
 NULL
 
 
@@ -445,35 +431,23 @@ Logger <- R6::R6Class(
       do.call(self$log, x)
     },
 
-    #' @description Load a Logger configuration. See [config] for the
-    #'   declarative configuration format.
+    #' @description Configure this Logger. All settings that are not given are
+    #'   reset to their defaults. Use [load_config()] to configure all loggers
+    #'   from a YAML/JSON file or an equivalent `list`.
     #'
     #' @param cfg
-    #' * `NULL` (to reset the logger config to the default/unconfigured state);
-    #' * a plain `list` of already-constructed values with any or all of the
-    #'   elements `appenders`, `threshold`, `filters`, `propagate`,
-    #'   `exception_handler` (applicable to any Logger). Elements that are not
-    #'   given are reset to their defaults; or
-    #' * a declarative config: the path to a YAML/JSON config file, a
-    #'   `character` scalar containing YAML/JSON, or a `list` following the
-    #'   schema described in [config] (must be applied via the root logger,
-    #'   e.g. `lgr$config(...)`).
-    #' @param allow_code `TRUE` or `FALSE`. Whether to permit the inline
-    #'   `code:` form in a declarative config, which evaluates
-    #'   config-supplied R source. Only relevant for declarative configs. See
-    #'   [config].
+    #' * `NULL` to reset the Logger to its unconfigured state; or
+    #' * a named `list` with any or all of the elements `appenders`,
+    #'   `threshold`, `filters`, `propagate` and `exception_handler`.
     config = function(
-      cfg = NULL,
-      allow_code = FALSE
+      cfg = NULL
     ) {
-      assert(is_scalar_bool(allow_code))
-
       if (is.null(cfg)) {
         # set directly rather than via `$set_threshold()`, which LoggerRoot
         # overrides to reject `NULL` (root always re-applies its own default
         # threshold right after resetting, see `LoggerRoot$config()`)
         private[[".threshold"]] <- NULL
-        private[[".class_undecided"]] <- FALSE
+        private[[".created_by_config"]] <- FALSE
         self$set_appenders(list())
         self$set_propagate(TRUE)
         self$set_filters(list())
@@ -481,53 +455,37 @@ Logger <- R6::R6Class(
         return(invisible(self))
       }
 
-      if (is.list(cfg) && !is_full_config_list(cfg)) {
-        known <- c("threshold", "appenders", "filters", "propagate", "exception_handler")
-        assert(
-          !length(cfg) || !is.null(names(cfg)),
-          "All elements of `cfg` must be named"
-        )
-        assert(
-          all(names(cfg) %in% known),
-          "Unknown element(s) in `cfg`: ",
-          paste(setdiff(names(cfg), known), collapse = ", ")
-        )
-
-        # fail before the logger is changed
-        if (!is.null(cfg$threshold)) standardize_threshold(cfg$threshold)
-        standardize_appenders_list(cfg$appenders)
-        standardize_filters_list(cfg$filters)
-        assert(is.null(cfg$exception_handler) || is.function(cfg$exception_handler))
-
-        self$config(NULL)
-        if ("threshold" %in% names(cfg)) self$set_threshold(cfg$threshold)
-        if ("appenders" %in% names(cfg)) self$set_appenders(cfg$appenders)
-        if ("propagate" %in% names(cfg)) self$set_propagate(cfg$propagate)
-        if ("filters" %in% names(cfg)) self$set_filters(cfg$filters)
-        if ("exception_handler" %in% names(cfg)) self$set_exception_handler(cfg$exception_handler)
-        return(invisible(self))
-      }
-
-      raw <- read_config_source(cfg)
       assert(
-        is_full_config_list(raw),
-        "A declarative lgr config must be a mapping containing at least one of ",
-        "`loggers`, `layouts`, `version`, or `disable_existing_loggers` at the ",
-        "top level. See ?config."
-      )
-      assert(
-        identical(self$name, "root"),
-        "Declarative multi-logger configs can only be applied via the root logger.",
-        " Please use `lgr$config(...)`.",
-        call. = FALSE
+        is.list(cfg) && !any(c("version", "loggers", "layouts") %in% names(cfg)),
+        "`cfg` must be `NULL` or a named list of settings for a single Logger. ",
+        "Use `load_config()` to apply a config file, or a list that describes ",
+        "several loggers."
       )
 
-      parsed <- interpolate_config(raw)
-      validate_config_list(parsed, allow_code = allow_code)
-      resolved <- resolve_config(parsed, allow_code = allow_code)
-      apply_config(resolved)
+      known <- c("threshold", "appenders", "filters", "propagate", "exception_handler")
+      assert(
+        !length(cfg) || !is.null(names(cfg)),
+        "All elements of `cfg` must be named"
+      )
+      assert(
+        all(names(cfg) %in% known),
+        "Unknown element(s) in `cfg`: ",
+        paste(setdiff(names(cfg), known), collapse = ", ")
+      )
 
-      invisible(get_logger(self$name))
+      # fail before the logger is changed
+      if (!is.null(cfg$threshold)) standardize_threshold(cfg$threshold)
+      standardize_appenders_list(cfg$appenders)
+      standardize_filters_list(cfg$filters)
+      assert(is.null(cfg$exception_handler) || is.function(cfg$exception_handler))
+
+      self$config(NULL)
+      if ("threshold" %in% names(cfg)) self$set_threshold(cfg$threshold)
+      if ("appenders" %in% names(cfg)) self$set_appenders(cfg$appenders)
+      if ("propagate" %in% names(cfg)) self$set_propagate(cfg$propagate)
+      if ("filters" %in% names(cfg)) self$set_filters(cfg$filters)
+      if ("exception_handler" %in% names(cfg)) self$set_exception_handler(cfg$exception_handler)
+      invisible(self)
     },
 
     #' @description Add an Appender to the Logger
@@ -793,8 +751,9 @@ Logger <- R6::R6Class(
       invisible()
     },
 
-    # TRUE if the Logger was set up by a config that did not specify a class
-    .class_undecided = FALSE,
+    # TRUE if the Logger only exists because of a config, which means that
+    # `get_logger_glue()` may replace it with a LoggerGlue
+    .created_by_config = FALSE,
     .propagate = NULL,
     .exception_handler = NULL,
     .name = NULL,
@@ -1212,16 +1171,13 @@ LoggerRoot <- R6::R6Class(
   cloneable = FALSE,
   public = list(
     config = function(
-      cfg = NULL,
-      allow_code = FALSE
+      cfg = NULL
     ) {
+      super$config(cfg)
       if (is.null(cfg)) {
-        super$config(NULL)
-        self$set_threshold(getOption("lgr.default_threshold", 400L))
-        return(invisible(self))
+        self$set_threshold(get_default_threshold())
       }
-
-      super$config(cfg, allow_code = allow_code)
+      invisible(self)
     },
 
     set_threshold = function(level) {

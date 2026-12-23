@@ -2,7 +2,7 @@ config_with_file_fixture <- function(config_file, env = parent.frame()) {
 
   basic_config(console = "info")
 
-  lgr$config(config_file)
+  load_config(config_file)
 
   withr::defer({
     basic_config()

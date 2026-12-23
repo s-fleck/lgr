@@ -4,9 +4,8 @@
 
 Defines the canonical configuration schema for lgr: the top-level document
 structure, named reusable components (layouts, filters, appenders), the
-logger hierarchy configuration, full feature coverage of lgr's constructs,
-the tagged forms accepted for function-valued keys, and support for
-extension-package components.
+logger hierarchy configuration, thresholds, coverage of lgr's constructs,
+references to functions by name, and support for extension-package components.
 
 ## Requirements
 
@@ -15,7 +14,7 @@ extension-package components.
 The configuration format SHALL be a single canonical schema. A config document
 SHALL be a mapping with an optional integer `version` field (defaulting to `1`
 when omitted) and the following optional top-level sections: `layouts`,
-`filters`, `appenders`, `loggers`, and global options (`disable_existing_loggers`).
+`filters`, `appenders` and `loggers`.
 Any other top-level key SHALL be rejected as invalid (see `config-validation`).
 
 #### Scenario: Minimal config with only a root logger
@@ -91,91 +90,6 @@ either as references to named components or as inline definitions.
   definition
 - **THEN** both SHALL be resolved and attached in the given order
 
-### Requirement: Full feature coverage
-
-The schema SHALL be able to express every configurable lgr construct: all
-appender classes and their constructor parameters (including console, file,
-JSON, rotating-file, and buffer/memory appenders), all layout classes, both
-R6 `EventFilter` objects and predicate-function filters, per-logger and
-per-appender `threshold`, `propagate`, `exception_handler` code, and
-`LoggerGlue` loggers.
-
-#### Scenario: Rotating file appender with parameters
-
-- **WHEN** an appender is defined with `class: AppenderFileRotating` and
-  rotation parameters (e.g. `size`, `max_backups`)
-- **THEN** the appender SHALL be constructed with those parameters passed to its
-  constructor
-
-#### Scenario: Function-based filter
-
-- **WHEN** a filter is defined with the inline `code:` form evaluating to a
-  function of one argument `event`, with code evaluation enabled
-  (`allow_code = TRUE`)
-- **THEN** the resulting predicate function SHALL be attached as a filter
-
-#### Scenario: Exception handler as code
-
-- **WHEN** a logger defines `exception_handler` with the inline `code:` form,
-  with code evaluation enabled (`allow_code = TRUE`)
-- **THEN** the evaluated function SHALL be installed as that logger's exception
-  handler
-
-#### Scenario: Glue logger
-
-- **WHEN** a logger definition selects a `LoggerGlue` logger class
-- **THEN** the configured logger SHALL be a `LoggerGlue` instance
-
-### Requirement: Function-valued keys
-
-Function-valued positions SHALL accept a small set of explicit, tagged value
-forms so intent is unambiguous and executable source is always clearly marked.
-This applies wherever the config expects an R function — a logger's
-`exception_handler` and any filter entry. The
-accepted forms SHALL be: a **name reference** to an existing function (a bare
-string in `exception_handler`, or an explicit `{ ref: <name> }` mapping),
-resolved by looking up `<name>` or `<pkg>::<name>`; an **inline code** form
-(`{ code: "<R source>" }`) whose value is R source parsed and evaluated to a
-function; and, for filters only, a **class** form (`{ class: <FilterClass>, ... }`)
-constructing an R6 `EventFilter`, plus a bare-string **named-component
-reference** to an entry in the top-level `filters` section. Only the `code:`
-form SHALL evaluate config-supplied R source; every other form SHALL be treated
-as data and is therefore permitted in safe mode (gating is defined in
-`config-loading`). When `class:` is present the value SHALL be treated as a
-class spec, so a nested `code` key is an ordinary constructor argument, not
-inline code.
-
-#### Scenario: Exception handler as a name reference
-
-- **WHEN** a logger sets `exception_handler: lgr::default_exception_handler`
-- **THEN** the named function SHALL be looked up (without evaluating any
-  config-supplied source) and installed as that logger's exception handler
-
-#### Scenario: Name reference to a missing function fails
-
-- **WHEN** `exception_handler` names a function that cannot be resolved
-- **THEN** loading SHALL fail with an error naming the unresolved reference and
-  its path
-
-#### Scenario: Filter as a name reference via ref
-
-- **WHEN** a logger's filter entry is `{ ref: mypkg::my_predicate }`
-- **THEN** the named function SHALL be resolved by lookup and attached as a
-  filter, distinct from a bare-string entry (which is a named-component
-  reference)
-
-#### Scenario: Inline code uses the code form
-
-- **WHEN** a function-valued key uses `{ code: "<R source>" }`
-- **THEN** the value SHALL be classified as inline code (evaluation gated per
-  `config-loading`), and no other form SHALL be interpreted as inline code
-
-#### Scenario: class takes precedence over a nested code argument
-
-- **WHEN** a filter entry is `{ class: SomeFilter, code: "x" }`
-- **THEN** it SHALL be treated as a `class:` spec with `code` passed as an
-  ordinary constructor argument, not as inline code
-
 ### Requirement: Extension package components
 
 A component's `class` SHALL support namespaced identifiers of the form
@@ -192,3 +106,77 @@ packages (such as `lgrExtra`) can be configured.
 
 - **WHEN** an appender references `pkg::AppenderX` and `pkg` is not installed
 - **THEN** loading SHALL fail with an error naming the required package
+
+### Requirement: Threshold off
+
+Every `threshold` in a config SHALL accept `off`. Because YAML parsers read an
+unquoted `off` as a boolean, the value `false` SHALL be treated as `off`.
+
+#### Scenario: Silencing a logger
+
+- **WHEN** a YAML config sets `noisy: { threshold: off }`, quoted or unquoted
+- **THEN** events logged with the logger `noisy` SHALL NOT be processed by any
+  appender
+
+#### Scenario: Other booleans are rejected
+
+- **WHEN** a logger or an appender in a config sets `threshold: on`
+- **THEN** validation SHALL fail at the path of that threshold
+
+### Requirement: Coverage of lgr features
+
+The schema SHALL be able to express every configurable lgr construct: all
+appender classes and their constructor parameters (including console, file,
+JSON, rotating-file, and buffer/memory appenders), all layout classes, both
+R6 `EventFilter` objects and predicate-function filters, per-logger and
+per-appender `threshold`, `propagate`, and `exception_handler`.
+
+#### Scenario: Rotating file appender with parameters
+
+- **WHEN** an appender is defined with `class: AppenderFileRotating` and
+  rotation parameters (e.g. `size`, `max_backups`)
+- **THEN** the appender SHALL be constructed with those parameters passed to its
+  constructor
+
+#### Scenario: Function-based filter
+
+- **WHEN** an entry of a logger's `filters` is `{ ref: mypkg::my_predicate }`,
+  naming a function of one argument `event`
+- **THEN** that function SHALL be attached as a filter
+
+#### Scenario: Glue layout
+
+- **WHEN** a layout is defined with `class: LayoutGlue`
+- **THEN** it SHALL be constructed like any other layout
+
+### Requirement: Function values by reference
+
+`exception_handler` and filter entries SHALL accept `{ ref: <name> }`, which
+looks up the function `<name>` or `<pkg>::<name>`, and a function if the config is
+an R `list`. A bare string SHALL name a function in `exception_handler`, and an
+entry of the top-level `filters` section in filter entries. Filter entries SHALL
+also accept `{ class: <FilterClass>, ... }`.
+
+#### Scenario: Exception handler as a name reference
+
+- **WHEN** a logger sets `exception_handler: lgr::default_exception_handler`
+- **THEN** the named function SHALL be looked up and installed as that logger's
+  exception handler
+
+#### Scenario: Name reference to a missing function fails
+
+- **WHEN** `exception_handler` names a function that cannot be resolved
+- **THEN** loading SHALL fail with an error naming the unresolved reference and
+  its path
+
+#### Scenario: Filter as a name reference via ref
+
+- **WHEN** a logger's filter entry is `{ ref: mypkg::my_predicate }`
+- **THEN** the named function SHALL be resolved by lookup and attached as a
+  filter, distinct from a bare-string entry (which is a named-component
+  reference)
+
+#### Scenario: Inline code is rejected
+
+- **WHEN** an `exception_handler` or filter entry is `{ code: "<R source>" }`
+- **THEN** validation SHALL fail with an error that refers to `ref`

@@ -43,9 +43,9 @@ appenders:
 
   dynatrace:
     class: lgrExtra::AppenderDynatrace
-    enabled: true
+    enabled: "${DYNATRACE_ENABLED:-false}"
     url: "https://example-tenant.live.dynatrace.com/api/v2/logs/ingest"
-    api_key: "${DYNATRACE_API_KEY:-}"
+    api_key: "${DYNATRACE_API_KEY}"
     layout: dynatraceJson
     threshold: trace
 

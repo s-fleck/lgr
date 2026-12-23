@@ -4,7 +4,6 @@ test_that("appender thresholds are configured correctly", {
   # Use a simple inline config with just appenders and thresholds
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     appenders = list(
       console_info = list(
         class = "AppenderConsole",
@@ -32,7 +31,7 @@ test_that("appender thresholds are configured correctly", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Check root logger appenders
   expect_length(lgr$appenders, 2)
@@ -95,7 +94,7 @@ test_that("appender layouts are applied correctly", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Check root logger appender layouts
   console_app <- lgr$appenders[[1]]
@@ -131,7 +130,7 @@ test_that("buffer appender properties are correct", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Get buffer appender from root
   buffer_app <- lgr$appenders[[1]]
@@ -160,7 +159,7 @@ test_that("logger hierarchy and propagation work correctly", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Root propagates
   expect_true(lgr$propagate)

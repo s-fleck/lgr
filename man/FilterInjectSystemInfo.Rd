@@ -23,6 +23,10 @@ intentionally \emph{not} part of the computed bundle -- inject them the same way
 as any other custom value, typically via environment variable
 interpolation in a declarative config (e.g.
 \code{releaseId: "${RELEASE_ID:-}"}).
+
+Filters of a Logger only apply to events that were logged with that Logger, not
+to events that it receives from its descendants. To inject the metadata into the
+events of all loggers, attach this filter to the Appenders of the root logger.
 }
 \examples{
 lg <- get_logger("test")

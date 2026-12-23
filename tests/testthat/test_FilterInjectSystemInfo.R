@@ -105,7 +105,7 @@ test_that("FilterInjectSystemInfo is usable from a declarative config with no lo
     loggers = list(root = list(threshold = "info", appenders = "console", filters = "systemInfo"))
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   expect_length(lgr$filters, 1)
   expect_true(inherits(lgr$filters[[1]], "FilterInjectSystemInfo"))

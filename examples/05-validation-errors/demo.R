@@ -9,11 +9,11 @@ library(lgr)
 
 dir <- file.path("examples", "05-validation-errors")
 
-show_error <- function(file, allow_code = FALSE) {
+show_error <- function(file) {
   cat("\n---", file, "---\n")
   threshold_before <- lgr$threshold
   appenders_before <- length(lgr$appenders)
-  res <- try(lgr$config(file.path(dir, file), allow_code = allow_code), silent = TRUE)
+  res <- try(load_config(file.path(dir, file)), silent = TRUE)
   if (inherits(res, "try-error")) {
     cat(conditionMessage(attr(res, "condition")), "\n")
   } else {
@@ -28,7 +28,7 @@ show_error("bad-unknown-key.yaml")
 # EXPECT: error names the unknown key `propogate` and its path (loggers.root)
 
 show_error("bad-wrong-type.yaml")
-# EXPECT: error says `disable_existing_loggers` should be a boolean
+# EXPECT: error says `propagate` should be a boolean
 
 show_error("bad-dangling-ref.yaml")
 # EXPECT: error names the missing appender reference `consle`, its path
@@ -40,8 +40,8 @@ show_error("bad-cycle.yaml")
 show_error("bad-unsupported-version.yaml")
 # EXPECT: error says only version 1 is supported
 
-# --- use validate_config()/read_config() to check without applying --------
+# --- use validate_config() to check without applying ------------------------
 cat("\n--- validate_config() without touching the hierarchy at all ---\n")
 res <- try(validate_config(file.path(dir, "bad-unknown-key.yaml")), silent = TRUE)
 cat(conditionMessage(attr(res, "condition")), "\n")
-cat("this never even calls lgr$config(), so nothing to reset\n")
+cat("nothing was applied, so there is nothing to reset\n")

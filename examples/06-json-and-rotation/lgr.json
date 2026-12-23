@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "disable_existing_loggers": true,
   "appenders": {
     "console": {
       "class": "AppenderConsole",
@@ -20,7 +19,6 @@
       "appenders": ["console", "rotating"]
     },
     "glue_logger": {
-      "class": "LoggerGlue",
       "threshold": "all",
       "appenders": ["console"],
       "propagate": false

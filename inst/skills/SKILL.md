@@ -83,28 +83,33 @@ tryCatch({
 
 ### 5) Configuring logging at startup (host side, not package side)
 
-A package exposes **no logging-configuration API** of its own: no exported setters, no vendored config format. The host application applies lgr's declarative configuration once at startup, after the package is loaded:
+A package exposes **no logging-configuration API** of its own: no exported setters, no vendored config format. It never calls `lgr::load_config()`, especially not in `.onLoad()`. The host application calls it **once at the start of the script**:
 
-- file-based: `lgr::lgr$config("<path>/logging.yaml")` with a `version: 1` YAML/JSON document (see `?lgr::config`), or the `LGR_DEFAULT_CONFIG` environment variable;
-- `${VAR}` interpolation keeps host-specific paths (log file locations) out of the config text.
+- `lgr::load_config("<path>/logging.yaml")` applies a YAML/JSON file (see `?lgr::config`);
+- `lgr::load_config()` applies the file given by the environment variable `LGR_DEFAULT_CONFIG` (or the option `lgr.default_config`), or else `basic_config()`. The variable has no effect without this call.
 
 ```yaml
-# <data-dir>/logging.yaml — applied by the host launcher via lgr::lgr$config()
+# logging.yaml: applied by the host application with lgr::load_config()
 version: 1
 appenders:
   jsonl:
     class: AppenderJson
     file: "${LOG_FILE:-<package_name>.jsonl}"
 loggers:
-  <package_name>:
-    class: LoggerGlue
-    threshold: info
+  root:
+    threshold: ${LOG_LEVEL:-info}
     appenders: [jsonl]
+  noisypkg:
+    threshold: off
 ```
 
-- Declare `class: LoggerGlue` for glue loggers: a logger definition without `class:` instantiates a plain `Logger`, which silently drops interpolation.
-- Name only the loggers you intend to change (`disable_existing_loggers: false`, the default) so the host never reconfigures unrelated loggers.
-- A missing config file is a valid default (lgr defaults hold); a file lgr rejects must fail loud. lgr's validation errors name the offending key but not the source file — hosts should wrap the call and include the path in the message.
+- Write one complete config per deployment. Loggers and settings that are not in the file are reset, including the root logger.
+- Use `${VAR}` or `${VAR:-default}` for host-specific paths, secrets and the log level. `LGR_DEFAULT_THRESHOLD` is only for scripts without a config and has no effect on configs.
+- Use `pkg::Class` for classes from other packages, e.g. `class: lgrExtra::AppenderDynatrace`.
+- Set `enabled: false` to disable an appender, and `threshold: off` to silence a logger.
+- Whether a logger uses glue is not part of the config; `get_logger_glue()` in the package keeps the settings from the config.
+- Let errors of `load_config()` stop the script. They name the file and the offending key.
+- Check configs in CI with `lgr::validate_config("<path>/logging.yaml")`.
 
 ### 6) Capturing log events in tests
 

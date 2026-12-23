@@ -4,162 +4,153 @@
 \alias{config}
 \title{Declarative Logger Configuration}
 \description{
-lgr can be configured from a single canonical, versioned configuration
-format (\code{version: 1}) that can express the \emph{entire} logger hierarchy: the
-root logger, descendant loggers, and reusable named \code{layouts}, \code{filters}
-and \code{appenders}. Use \link[=Logger]{Logger$config()} (usually via \code{lgr$config()})
-to apply such a config, or \code{\link[=read_config]{read_config()}}/\code{\link[=validate_config]{validate_config()}} to check a
-config without applying it.
+lgr can be configured from a single YAML or JSON file (or an equivalent \R
+\code{list}) that describes the \emph{entire} logger hierarchy: the root logger,
+descendant loggers, and reusable named \code{layouts}, \code{filters} and \code{appenders}.
+Use \code{\link[=load_config]{load_config()}} to apply a config, and \code{\link[=validate_config]{validate_config()}} to check one
+without applying it.
 }
+\section{One config per deployment}{
+
+lgr expects one complete config that describes the logging of a whole project
+or deployment. \strong{What is not in the config does not exist:} the result of
+applying it does not depend on anything that was configured before.
+\itemize{
+\item Loggers that are not listed, including the root logger, are reset: they have
+no appenders, no filters, no threshold of their own, and they propagate. The
+threshold of the root logger is reset to \code{info}.
+\item Settings that a listed logger does not specify are reset to the same defaults.
+\item No appenders are added that the config does not contain. If no logger has an
+\code{appenders} key, nothing would be logged, so lgr warns. Use \verb{appenders: []}
+if that is intended.
+}
+
+Existing logger objects are only reconfigured, never replaced, so references
+to them (such as the \code{lg} object of a package) stay valid.
+
+Applying a second config replaces the first one. To combine several configs,
+for example a default and one per environment, merge them as \R lists (e.g.
+with \code{\link[utils:modifyList]{utils::modifyList()}} or the \pkg{config} package) and pass the result to
+\code{\link[=load_config]{load_config()}}. If only a few values differ, environment variables are usually
+enough (see below).
+}
+
+\section{Applying a config}{
+
+Scripts call \code{lgr::load_config()} \strong{once at the start}, either with a config
+or without arguments to use the default config. The default config is given by
+the option \code{lgr.default_config} or else the environment variable
+\code{LGR_DEFAULT_CONFIG}. These have no effect unless \code{load_config()} is called
+without arguments; just loading lgr does not read them.
+
+Packages should never call \code{load_config()}, especially not in \code{.onLoad()}:
+logging is configured by the user of a package, and packages that depend on
+lgr may not be loadable at that point.
+
+The default threshold (option \code{lgr.default_threshold} or environment variable
+\code{LGR_DEFAULT_THRESHOLD}) is meant for scripts that use lgr without a config. It
+has no effect on configs. To change the level of a config from outside, use
+\verb{threshold: $\{LOG_LEVEL:-info\}}.
+}
+
 \section{Top-level structure}{
 
-A config document is a mapping with an optional \code{version} (defaults to
-\code{1}; no other value is currently supported), an optional
-\code{disable_existing_loggers} flag, and the optional sections \code{layouts},
-\code{filters}, \code{appenders} and \code{loggers}. \code{loggers} is a mapping from logger
-name (\code{root} for the root logger, \code{/}-separated names such as \code{app/db} for
-descendants) to a logger definition supporting \code{class} (\code{"Logger"} or
-\code{"LoggerGlue"}), \code{threshold}, \code{appenders}, \code{filters}, \code{propagate} and
-\code{exception_handler}. If \code{class} is not given, an existing logger keeps its
-class; giving a different class replaces the logger, which invalidates
-existing references to it. \code{layouts}/\code{filters}/\code{appenders} are mappings from a
-user-chosen component name to a component definition: a mapping with a
-\code{class} key (e.g. \code{class: AppenderConsole}, optionally namespaced as
-\code{pkg::ClassName}) plus the remaining keys as constructor arguments.
-Component names can be referenced by name wherever a \code{layouts}/\code{filters}/
-\code{appenders} value is expected (in another component, or in a logger); such
-references are resolved once and the resulting object is shared. Appenders
-and filters can also be defined inline instead of referenced by name.
-
-Function-valued positions -- a logger's \code{exception_handler}, filter
-entries, and (as of the generalized form) \strong{any} constructor argument of
-a \code{layouts}/\code{filters}/\code{appenders} component (e.g. a \code{LayoutJson}'s
-\code{transform_event}, or an appender's dynamic \code{index}) -- accept one of: a
-\strong{name reference} (a bare \code{character} scalar for \code{exception_handler}, or
-an explicit \verb{\{ ref: <name> \}}), resolved by lookup (\verb{<pkg>::<name>}
-supported); an \strong{inline code} form (\code{{ code: "<R source>" }}), the only
-form that evaluates config-supplied source and is therefore rejected
-unless the loader is called with \code{allow_code = TRUE}; and, for filters
-only, a \verb{\{ class: <FilterClass>, ... \}} spec (constructing an R6
-\link{EventFilter}) or a bare-string reference to a named \code{filters} component.
-Outside of these explicit \code{{ ref: ... }}/\code{{ code: ... }} forms, a plain
-\code{character} scalar in an ordinary argument position is always a literal
-string, never an implicit function reference. Conversely, a mapping whose
-\emph{only} key is \code{ref} or \code{code} is always a function. To rename just a single
-field to \code{code} with \code{transform_event_names}, add a second entry that changes
-nothing: \verb{\{ code: eventCode, msg: msg \}}. Configs supplied as an \R \code{list}
-may also contain actual functions.
-}
-
-\section{\code{enabled}}{
-
-Component definitions under \code{layouts}/\code{filters}/\code{appenders}, and logger
-definitions under \code{loggers}, accept an optional \code{enabled} key (a boolean,
-defaulting to \code{TRUE}) -- the natural target for \verb{$\{VAR:-false\}}
-interpolation, so a sink can be toggled per environment without adding or
-removing YAML blocks. When \code{enabled: false} on a \emph{named} component, it is
-not instantiated, and any \verb{appenders:}/\verb{filters:} list entry elsewhere
-that references it by name is silently dropped rather than treated as an
-"unknown reference" error; an inline (unnamed) component definition with
-\code{enabled: false} is likewise dropped from whichever list it appears in.
-When \code{enabled: false} on a logger definition, that logger is fully reset
-to its default/unconfigured state (as if it had never been configured),
-regardless of whatever state it was in before -- this keeps re-applying
-the config idempotent, rather than depending on the logger's prior state.
-}
-
-\section{Applying a config is a full snapshot, not a patch}{
-
-A logger definition under \code{loggers} fully determines that logger's
-\code{threshold}, \code{appenders}, \code{filters}, \code{propagate} and \code{exception_handler}:
-any of these keys that are \emph{not} given for a listed logger are reset to
-their default (no threshold/inherited, no appenders, no filters,
-\code{propagate: true}, the default exception handler) rather than left as they
-were before the config was applied. This makes re-applying the same
-declarative config (or switching between config files) reproducible and
-independent of whatever state a Logger happened to be in beforehand. The
-same applies to the plain (non-declarative) \code{list} form accepted by
-\link[=Logger]{Logger$config()}. Use the setters, such as \verb{$set_threshold()} or
-\verb{$add_appender()}, to change individual settings.
-}
-
-\section{\code{disable_existing_loggers}}{
-
-If \code{TRUE}, every pre-existing non-root logger \emph{not} named under \code{loggers}
-is reset to its default/unconfigured state before the rest of the config
-is applied (loggers that \emph{are} named under \code{loggers} are unaffected by
-this flag; they always end up in the state the config describes for them,
-per the previous section). Defaults to \code{FALSE}, so orphaned loggers are
-left alone unless you opt in.
-
-\strong{Resetting is not the same as silencing.} A reset logger gets
-\code{propagate = TRUE} and no appenders/threshold of its own, i.e. it now
-inherits its ancestors' appenders and threshold. If a logger was
-deliberately muted (e.g. \code{propagate: false} with no appenders) before the
-reset, this can make it \emph{more} verbose afterwards, not less -- it starts
-forwarding events to whichever ancestor appenders it now inherits from.
-}
-
-\section{Environment variable interpolation}{
-
-Scalar string values may contain \verb{$\{VAR\}} (substituted with the value of
-environment variable \code{VAR}) or \verb{$\{VAR:-default\}} (using \code{default} when
-\code{VAR} is unset or empty). A literal \verb{$\{...\}} can be produced with the
-escape \verb{$$\{...\}}. A value produced \emph{entirely} by interpolation is
-leniently coerced (number-like to \code{numeric}, \code{true}/\code{false} to \code{logical}),
-so \verb{size: $\{SIZE\}} behaves like a literal \code{size: 1048576}. Number-like values
-that would be changed by the conversion (e.g. \code{0012} or \code{2026.10}) stay
-\code{character}. Interpolation happens before validation and is never applied to
-\verb{code:} payloads, nor to \verb{$\{...\}} inside of substituted values.
-}
-
-\section{Safety}{
-
-Loading a config never evaluates config-supplied R source by default.
-Only the \verb{code:} form and \link{LayoutGlue} (whose \code{fmt} may contain arbitrary
-\R expressions) do so, and both are rejected unless the caller passes
-\code{allow_code = TRUE}. All other forms (name/\code{ref} references, \code{class} specs,
-named-component references) are data, not source, and are always available.
-}
-
-\section{Default config}{
-
-The option \code{lgr.default_config} (or the environment variable
-\code{LGR_DEFAULT_CONFIG}) is applied while lgr is being loaded. At that point,
-packages that depend on lgr (e.g. \pkg{lgrExtra}) cannot be loaded yet, so a
-default config cannot use classes from them. Apply such configs with
-\code{lgr$config()} after loading lgr instead. If the default config cannot be
-applied, lgr warns and falls back to \code{\link[=basic_config]{basic_config()}}.
-}
-
-\section{Environment-layered configs}{
-
-lgr's config format itself is deliberately \emph{not} environment-aware -- it
-describes one logger hierarchy, not a \code{default}/\code{qa}/\code{prod} bundle of
-them. If you need different values per deployment stage, merge them
-\emph{before} calling \code{\link[=read_config]{read_config()}}/\link[=Logger]{Logger$config()}, rather than
-asking lgr to do the merging:
+A config is a mapping with the following keys, all of which are optional:
 \itemize{
-\item for simple cases, \verb{$\{VAR\}}/\verb{$\{VAR:-default\}} interpolation (see above)
-is usually enough on its own -- e.g. \verb{isEnabled: $\{ELASTIC_ENABLED:-false\}};
-\item for config files that look like:
-
-\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{default:
-  logger:
-    appenders: \{...\}
-qa:
-  logger:
-    appenders: \{...\}
-}\if{html}{\out{</div>}}
-
-(one \code{default} section plus per-environment overrides, a common pattern
-e.g. with the \pkg{config} package), load and merge the relevant
-sections yourself -- \code{config::get(file = "logger.yaml", config = "qa")}
-or a plain \code{utils::modifyList(default_cfg, env_cfg)} -- and pass the
-\emph{already-merged} \code{list} to \code{read_config()}/\code{Logger$config()}.
+\item \code{version}: must be \code{1}, which is also the default.
+\item \code{layouts}, \code{filters}, \code{appenders}: mappings from a name of your choice to a
+component definition.
+\item \code{loggers}: a mapping from logger name to logger definition. \code{root} is the root
+logger, names separated by \code{/}, such as \code{app/db}, are its descendants.
 }
 }
 
+\section{Loggers}{
+
+A logger definition supports \code{threshold}, \code{appenders}, \code{filters}, \code{propagate}
+and \code{exception_handler}. \code{appenders} and \code{filters} accept a name, a component
+definition, or a list or mapping of these.
+
+Use \code{threshold: off} to silence a logger. YAML reads an unquoted \code{off} as
+\code{false}, so lgr treats \code{false} as \code{off} for every \code{threshold} in a config.
+
+Whether a logger is a \link{LoggerGlue} is not part of the config, but decided by the
+code that logs. If a config is applied before a package calls
+\code{\link[=get_logger_glue]{get_logger_glue()}}, the logger keeps the settings from the config.
+}
+
+\section{Components}{
+
+A component definition is a mapping with a \code{class}, such as \code{AppenderConsole}.
+The remaining keys are passed on as arguments to the constructor of that class.
+For classes from other packages, use \code{pkg::Class} (e.g.
+\code{lgrExtra::AppenderDynatrace}), so that the package is loaded if necessary.
+
+Components can be defined in the sections \code{layouts}, \code{filters} and \code{appenders}
+and referenced by name, or defined inline where they are used. All references to
+a named component share the same object.
+
+Set \code{enabled: false} to disable a component. It is not created, and references
+to it are dropped. Together with environment variables, this can be used
+to toggle appenders: \verb{enabled: $\{METRICS_ENABLED:-false\}}. The other
+environment variables that a disabled component refers to do not have to be set.
+}
+
+\section{Functions}{
+
+Functions are given by name: \code{{ ref: name }} or \code{{ ref: "pkg::name" }}. This works
+for filters, \code{exception_handler} and all constructor arguments of components
+(e.g. \code{transform_event} of \link{LayoutJson}). For \code{exception_handler}, the name
+alone is enough. For filters, a name alone refers to an entry of the section
+\code{filters}, and for constructor arguments it is an ordinary string. If a config is
+supplied as an \R \code{list}, it can also contain functions.
+
+A mapping is only treated as a function if \code{ref} is its only key.
+}
+
+\section{Environment variables}{
+
+Strings may contain \verb{$\{VAR\}} or \verb{$\{VAR:-default\}}; the default is used if \code{VAR} is
+unset or empty. Use \verb{$$\{...\}} for a literal \verb{$\{...\}}. If a value consists only
+of a variable, it is converted to a number or boolean if possible, so that
+\verb{size: $\{SIZE\}} behaves like \code{size: 1048576}. Numbers that would be changed by
+the conversion (e.g. \code{0012} or \code{2026.10}) stay \code{character}. Substituted values are
+not interpolated again.
+}
+
+\section{Security}{
+
+Configs are \strong{trusted input}, like \R scripts. They can create objects of any
+class from any installed package and refer to any function, and layouts such as
+\link{LayoutGlue} evaluate \R code. Do not load configs from sources that you would
+not run a script from.
+}
+
+\examples{
+cfg <- "
+appenders:
+  console:
+    class: AppenderConsole
+    threshold: ${LOG_LEVEL:-info}
+
+loggers:
+  root:
+    appenders: console
+  noisy:
+    threshold: off
+"
+
+if (requireNamespace("yaml")) {
+  load_config(cfg)
+  lgr$info("hello")
+  get_logger("noisy")$fatal("this is not logged")
+}
+
+# reset to default config
+get_logger("noisy")$config(NULL)
+basic_config()
+}
 \seealso{
-\link{Logger}, \code{vignette("configuring-lgr", package = "lgr")}
+\code{\link[=load_config]{load_config()}}, \code{\link[=config_schema_file]{config_schema_file()}}, \link{Logger},
+\code{vignette("lgr", package = "lgr")}
 }

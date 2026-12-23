@@ -1,7 +1,7 @@
 #' Basic Setup for the Logging System
 #'
 #' A quick and easy way to configure the root logger. This is less powerful
-#' then using `lgr$config()` or `lgr$set_*()` (see [Logger]), but reduces the
+#' then using [load_config()] or `lgr$set_*()` (see [Logger]), but reduces the
 #' most common configurations to a single line of code.
 #'
 #' @param file `character` scalar: If not `NULL` a [AppenderFile] will be
@@ -19,7 +19,9 @@
 #' @inheritParams Logger
 #' @param appenders a single [Appender] or a list thereof.
 #' @param threshold `character` or `integer` scalar. The minimum [log
-#'   level][log_levels] that should be processed by the root logger.
+#'   level][log_levels] that should be processed by the root logger. If `NULL`,
+#'   the option `lgr.default_threshold` is used, which defaults to `"info"` (see
+#'   [lgr-package]).
 #' @param memory `logical` scalar. or a `threshold` (see above). Add an Appender
 #'   that logs to a memory buffer, see also [show_log()] and [AppenderBuffer]
 #' @param console `logical` scalar or a `threshold` (see above). Add an appender
@@ -49,7 +51,7 @@ basic_config <- function(
   file = NULL,
   fmt = "%L [%t] %m",
   timestamp_fmt = "%Y-%m-%d %H:%M:%OS3",
-  threshold = "info",
+  threshold = NULL,
   appenders = NULL,
   console = if (is.null(appenders)) "all" else FALSE,
   console_fmt = "%L [%t] %m %f",
@@ -64,16 +66,18 @@ basic_config <- function(
     is.null(fmt) || is_scalar_character(fmt),
     is_scalar_character(console_fmt),
     is_scalar_character(timestamp_fmt),
-    is_threshold(threshold),
+    is.null(threshold) || is_threshold(threshold),
     is_scalar_bool(console) || is_threshold(console),
     is_scalar_bool(memory) || is_threshold(memory),
     is.null(appenders) || is.list(appenders) || inherits(appenders, "Appender")
   )
 
-  l <-
-    get_logger()$
-    config(NULL)$
-    set_threshold(threshold)
+  # this also sets the default threshold
+  l <- get_logger()$config(NULL)
+
+  if (!is.null(threshold)){
+    l$set_threshold(threshold)
+  }
 
 
   if (length(appenders)){

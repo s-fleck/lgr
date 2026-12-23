@@ -136,12 +136,6 @@ because it’s pretty stable and contains (nearly) all planned features.
 
 Notable points that are still planned (without specific ETA):
 
-- Support for config files is heavily experimental and incomplete. This
-  is an important basic feature, but I have not yet found a great way to
-  support this in a generic way. For now, I recommend you come up with
-  your own solution if you need to lgr to work in a production
-  environment that relies on config files.
-
 - Improve the documentation. The documentation should be mostly
   complete, but is not perfect. If there’s something missing or
   something you don’t understand, please ask (for example via a github
@@ -189,7 +183,7 @@ Extra appenders via lgrExtra:
 Other extra features:
 
 - [yaml](https://CRAN.R-project.org/package=yaml) for configuring
-  loggers via YAML files (including production-style multi-logger configs)
+  loggers via YAML files (see `?load_config`)
 - [crayon](https://github.com/r-lib/crayon) for colored console
   output.
 - [whoami](https://github.com/r-lib/whoami/blob/master/DESCRIPTION) for

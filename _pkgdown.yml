@@ -24,7 +24,7 @@ reference:
   desc: Declarative logger configuration from YAML/JSON
   contents:
   - config
-  - read_config
+  - load_config
   - config_schema_file
 - title: Appenders
   desc: Output LogEvents to a destination

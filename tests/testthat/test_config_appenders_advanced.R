@@ -10,7 +10,7 @@ test_that("multiple appenders on single logger work correctly", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Root logger has two appenders
   expect_length(lgr$appenders, 2)
@@ -32,7 +32,6 @@ test_that("appender thresholds control what gets logged", {
 
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     layouts = list(
       simple = list(class = "LayoutFormat", fmt = "%L %m")
     ),
@@ -58,7 +57,7 @@ test_that("appender thresholds control what gets logged", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Log at different levels
   lgr$debug("debug message")
@@ -91,7 +90,7 @@ test_that("appender names are accessible", {
     "config_comprehensive.yaml"
   )
 
-  lgr$config(config_file)
+  load_config(config_file)
 
   # Check appender names in root logger
   appender_names <- names(lgr$appenders)
@@ -135,7 +134,7 @@ test_that("console appender properties are set from config", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   console_app <- lgr$appenders[[1]]
   expect_true(inherits(console_app, "AppenderConsole"))
@@ -173,7 +172,7 @@ test_that("file appender properties are set from config", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   file_app <- lgr$appenders[[1]]
   expect_true(inherits(file_app, "AppenderFile"))

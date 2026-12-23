@@ -14,6 +14,7 @@ test_that("the production-equivalent native config reproduces the production log
     # behavior, see ?config) -- a real release id would rarely be a bare
     # integer either, so this also better reflects production usage
     RELEASE_ID = "Release-42",
+    DYNATRACE_ENABLED = "true",
     DYNATRACE_API_KEY = "test-key"
   ))
 
@@ -22,7 +23,7 @@ test_that("the production-equivalent native config reproduces the production log
     "config_production_equivalent.yml"
   )
 
-  lgr$config(config_file)
+  load_config(config_file)
 
   # -- appenders: console, file, dynatrace, in that order ------------------
   expect_length(lgr$appenders, 3)

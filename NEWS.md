@@ -2,6 +2,16 @@
 
 ## Added
 
+- **Config:** Add `load_config()` to configure all loggers from a YAML or JSON
+file, a string or a `list`. The config describes the complete logging state:
+loggers and settings that it does not contain are reset. It supports reusable
+layouts, filters and appenders, environment variables (`${VAR:-default}`),
+functions by name (`ref:`), and disabling components with `enabled: false`. See
+`?config`
+
+- **Config:** Add `validate_config()` to check a config without applying it, and
+`config_schema_file()` for a JSON Schema that editors can use
+
 - **Docs:** Add a SKILL.md documenting how to use lgr in R packages, and
 `use_skill()` to install it into a project's coding-agent config directory
 (auto-detecting `.claude/`, `.cursor/`, `.codex/`, and other supported
@@ -23,32 +33,34 @@ supplied via `...`/`.list`
 
 ## Changed
 
-- **Breaking:** Complete overhaul of the logging config file system. Replace the
-undocumented `Logger:` shorthand and hidden multi-logger `logging_config`
-format with a single, documented, exported declarative configuration format
-(`version: 1`). Drop the top-level `Logger:` key and put settings under
-`loggers: {root: {...}}`; replace implicit `ClassName:` keys with an explicit
-`class:` key (e.g. `AppenderConsole: {threshold: info}` becomes `{class:
-AppenderConsole, threshold: info}`). A plain `list` of already-constructed
-objects passed to `Logger$config()` continues to work unchanged for a single
-logger. See `vignette("lgr", package = "lgr")` and `?config` for the format
-reference and a migration guide
+- **Breaking:** Replace the experimental config file formats with a single
+documented one. Put settings under `loggers: {root: {...}}` instead of
+`Logger:`, and replace implicit `ClassName:` keys with an explicit `class:` key
+(e.g. `AppenderConsole: {threshold: info}` becomes `{class: AppenderConsole,
+threshold: info}`). See `vignette("lgr", package = "lgr")` for a migration guide
 
-- **Config:** Function-valued constructor arguments (`ref:`/`code:`) are no
-longer limited to a logger's `exception_handler` and filter entries -- any
-`layouts`/`filters`/`appenders` constructor argument (e.g. a `LayoutJson`'s
-`transform_event`) now accepts the same forms
+- **Breaking:** Restrict `Logger$config()` to `NULL` and plain lists of settings
+for a single logger. Use `load_config()` for config files, YAML/JSON strings and
+lists that describe several loggers, e.g. `load_config("config.yaml")` instead of
+`lgr$config("config.yaml")`
 
-- **Config:** Add an `enabled` key to component and logger definitions so a
-sink or logger can be toggled via `${VAR:-false}` interpolation without
-adding or removing YAML blocks; a disabled logger is fully reset to its
-default/unconfigured state, keeping re-application idempotent regardless of
-prior state
+- **Breaking:** Apply the default config (`LGR_DEFAULT_CONFIG`,
+`lgr.default_config`) only when `load_config()` is called without arguments, and
+not when lgr is loaded. **Add `lgr::load_config()` to the start of scripts that
+rely on a default config, otherwise it is ignored.** In return, default configs
+can use appenders from packages that depend on lgr, such as lgrExtra, and a
+broken default config is an error instead of a warning
 
-- **Config:** Require `allow_code = TRUE` for `LayoutGlue`, because its `fmt` can
-contain arbitrary R code
+- **Breaking:** Ignore the default threshold (`LGR_DEFAULT_THRESHOLD`,
+`lgr.default_threshold`) in configs, instead of overriding the threshold of the
+root logger. It now only applies to scripts that use lgr without a config,
+including those that call `basic_config()` without a `threshold`. Use `threshold:
+${LOG_LEVEL:-info}` to change the level of a config from outside
 
 ## Fixed
+
+- **Config:** Fix `LGR_DEFAULT_THRESHOLD` rejecting level names such as `debug`,
+and lgr failing to load if the option `lgr.default_threshold` is invalid
 
 - **Docs:** Remove the `agent-docs/` folder, which R CMD check flagged as a
 non-standard top-level directory; the changelog and release conventions now

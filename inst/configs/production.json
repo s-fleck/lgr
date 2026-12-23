@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "disable_existing_loggers": true,
   "layouts": {
     "text": {
       "class": "LayoutFormat",
@@ -25,7 +24,7 @@
     "json_file": {
       "class": "AppenderFile",
       "threshold": "all",
-      "file": "logs/application.jsonl",
+      "file": "${LOG_FILE:-application.jsonl}",
       "layout": "json"
     }
   },

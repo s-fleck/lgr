@@ -107,7 +107,7 @@ get_logger_glue <- function(
 ){
   if (is_virgin_Logger(name)){
     res <- get_logger(name = name, class = LoggerGlue, reset = TRUE)
-  } else if (isTRUE(get_logger(name)$.__enclos_env__$private$.class_undecided)) {
+  } else if (isTRUE(get_logger(name)$.__enclos_env__$private$.created_by_config)) {
     res <- upgrade_to_logger_glue(name)
   } else {
     res <- get_logger(name = name)

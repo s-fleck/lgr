@@ -1,5 +1,5 @@
 test_that("get_envar_suspend_logging works as expected", {
-  on.exit(Sys.setenv(LGR_SUSPEND_LOGGING = NA_character_))
+  withr::local_envvar(LGR_SUSPEND_LOGGING = NA)
 
   Sys.setenv("LGR_SUSPEND_LOGGING" = TRUE)
   expect_true(get_envar_suspend_logging())
@@ -16,21 +16,6 @@ test_that("get_envar_suspend_logging works as expected", {
 })
 
 
-test_that("get_envar_default_config works as expected", {
-  withr::local_envvar(c(LGR_DEFAULT_CONFIG = NA_character_))
-
-  cfg_file <- system.file("configs/recommended.yaml", package = "lgr")
-  Sys.setenv("LGR_DEFAULT_CONFIG" = cfg_file)
-  expect_identical(get_envar_default_config(), cfg_file)
-
-  Sys.setenv("LGR_DEFAULT_CONFIG" = "path/that/does/not/exist.yaml")
-  expect_warning(expect_null(get_envar_default_config()))
-
-  Sys.setenv("LGR_DEFAULT_CONFIG" = "")
-  expect_null(get_envar_default_config())
-})
-
-
 test_that("get_envar_default_threshold works as expected", {
   withr::local_envvar(c(LGR_DEFAULT_THRESHOLD = NA_character_))
 
@@ -40,12 +25,18 @@ test_that("get_envar_default_threshold works as expected", {
   Sys.setenv("LGR_DEFAULT_THRESHOLD" = "iNfO")
   expect_identical(get_envar_default_threshold(), 400L)
 
+  Sys.setenv("LGR_DEFAULT_THRESHOLD" = "off")
+  expect_identical(get_envar_default_threshold(), 0L)
+
+  Sys.setenv("LGR_DEFAULT_THRESHOLD" = "all")
+  expect_identical(get_envar_default_threshold(), NA_integer_)
+
   Sys.setenv("LGR_DEFAULT_THRESHOLD" = "-100")
-  expect_warning(expect_equal(get_envar_default_threshold(), 400L)) # default
+  expect_warning(expect_null(get_envar_default_threshold()), "LGR_DEFAULT_THRESHOLD")
 
   Sys.setenv("LGR_DEFAULT_THRESHOLD" = FALSE)
-  expect_warning(expect_equal(get_envar_default_threshold(), 400L)) # default
+  expect_warning(expect_null(get_envar_default_threshold()), "not a valid threshold")
 
   Sys.setenv("LGR_DEFAULT_THRESHOLD" = "")
-  expect_equal(get_envar_default_threshold(), 400L) # default
+  expect_null(get_envar_default_threshold())
 })

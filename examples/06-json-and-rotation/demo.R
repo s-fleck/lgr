@@ -7,7 +7,7 @@ library(lgr)
 old_wd <- setwd(file.path("examples", "06-json-and-rotation"))
 dir.create("logs", showWarnings = FALSE)
 
-lgr$config("lgr.json")
+load_config("lgr.json")
 
 # --- 1. JSON was parsed and applied ----------------------------------------
 cat("\n--- JSON config applied ---\n")
@@ -35,8 +35,9 @@ print(log_files)  # EXPECT: rotating-demo.log plus rotated backups (rotating-dem
 
 # --- 3. LoggerGlue ----------------------------------------------------------
 cat("\n--- LoggerGlue ---\n")
-glue_logger <- get_logger("glue_logger")
-cat("is a LoggerGlue:", inherits(glue_logger, "LoggerGlue"), "\n")  # EXPECT: TRUE
+# whether a logger uses glue is decided here and not in the config
+glue_logger <- get_logger_glue("glue_logger")
+cat("has the settings from the config:", !glue_logger$propagate, "\n")  # EXPECT: TRUE
 name <- "world"
 glue_logger$info("hello, {name}!")  # EXPECT: "hello, world!" printed via glue interpolation
 

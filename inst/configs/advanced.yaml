@@ -4,8 +4,9 @@
 #  - a function-valued constructor argument (`ref:`) on an ordinary
 #    argument position, not just `exception_handler`/filter entries
 #  - `FilterInjectSystemInfo`, a built-in filter that injects standard
-#    runtime metadata (hostName, rVersion, ...) with no config-loader
-#    support needed beyond the existing `class:` extension mechanism
+#    runtime metadata (hostName, rVersion, ...). It is attached to the
+#    appenders, because filters of the root logger do not apply to events
+#    that were logged with other loggers
 version: 1
 
 layouts:
@@ -22,15 +23,16 @@ appenders:
   console:
     class: AppenderConsole
     threshold: info
+    filters: [systemInfo]
 
   metrics:
     class: AppenderFile
     enabled: "${METRICS_ENABLED:-false}"
     file: logs/metrics.jsonl # the directory must exist
     layout: json
+    filters: [systemInfo]
 
 loggers:
   root:
     threshold: info
     appenders: [console, metrics]
-    filters: [systemInfo]

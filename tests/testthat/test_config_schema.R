@@ -1,42 +1,33 @@
 # reader --------------------------------------------------------------------
 
-test_that("read_config - yaml file path - parses and validates", {
-  cfg <- read_config(rprojroot::find_testthat_root_file("testdata", "config_appenders.yaml"))
-  expect_s3_class(cfg, "lgr_config")
+test_that("prepare_config - yaml file path - parses and validates", {
+  cfg <- prepare_config(rprojroot::find_testthat_root_file("testdata", "config_appenders.yaml"))
   expect_true("root" %in% names(cfg$loggers))
 })
 
 
-test_that("read_config - json file path - parses and validates", {
+test_that("prepare_config - json file path - parses and validates", {
   skip_if_not_installed("jsonlite")
-  cfg <- read_config(rprojroot::find_testthat_root_file("testdata", "config_comprehensive.json"))
-  expect_s3_class(cfg, "lgr_config")
+  cfg <- prepare_config(rprojroot::find_testthat_root_file("testdata", "config_comprehensive.json"))
+  expect_true("root" %in% names(cfg$loggers))
 })
 
 
-test_that("read_config - yaml string - parses and validates", {
-  cfg <- read_config("loggers:\n  root:\n    threshold: info\n")
+test_that("prepare_config - yaml string - parses and validates", {
+  cfg <- prepare_config("loggers:\n  root:\n    threshold: info\n    appenders: []\n")
   expect_identical(cfg$loggers$root$threshold, "info")
 })
 
 
-test_that("read_config - json string - parses and validates", {
+test_that("prepare_config - json string - parses and validates", {
   skip_if_not_installed("jsonlite")
-  cfg <- read_config('{"loggers": {"root": {"threshold": "info"}}}')
+  cfg <- prepare_config('{"loggers": {"root": {"threshold": "info", "appenders": []}}}')
   expect_identical(cfg$loggers$root$threshold, "info")
 })
 
 
-test_that("read_config - list without a signal key - errors", {
-  expect_error(
-    read_config(list(appenders = list())),
-    "loggers"
-  )
-})
-
-
-test_that("read_config - not a mapping/list/string - errors", {
-  expect_error(read_config(42), "file path")
+test_that("prepare_config - not a mapping/list/string - errors", {
+  expect_error(prepare_config(42), "file path")
 })
 
 
@@ -104,59 +95,30 @@ test_that("validate_config - multiple errors - all are reported", {
   err <- tryCatch(
     validate_config(list(
       version = 2,
-      disable_existing_loggers = "maybe",
-      loggers = list()
+      loggers = list(root = list(propagate = "maybe"))
     )),
     error = function(e) e
   )
   expect_s3_class(err, "ConfigValidationError")
   expect_match(err$message, "version")
-  expect_match(err$message, "disable_existing_loggers")
-})
-
-
-test_that("validate_config - root logger cannot be a LoggerGlue", {
-  expect_error(
-    validate_config(list(loggers = list(root = list(class = "LoggerGlue")))),
-    "LoggerGlue"
-  )
+  expect_match(err$message, "loggers.root.propagate.*boolean")
 })
 
 
 test_that("validate_config - valid config - returns TRUE invisibly", {
-  expect_true(validate_config(list(loggers = list(root = list(threshold = "info")))))
-})
-
-
-# safety ------------------------------------------------------------------
-
-test_that("validate_config - inline code filter rejected by default", {
-  expect_error(
-    validate_config(list(
-      loggers = list(root = list(filters = list(code = "function(event) TRUE")))
-    )),
-    "allow_code"
-  )
-})
-
-
-test_that("validate_config - inline code filter allowed with allow_code = TRUE", {
-  expect_true(validate_config(
-    list(loggers = list(root = list(filters = list(code = "function(event) TRUE")))),
-    allow_code = TRUE
-  ))
+  expect_true(validate_config(list(loggers = list(root = list(threshold = "info", appenders = list())))))
 })
 
 
 # atomicity -----------------------------------------------------------------
 
 test_that("Logger$config - invalid declarative config leaves the hierarchy unchanged", {
-  lgr$config(list(loggers = list(root = list(threshold = "warn"))))
+  load_config(list(loggers = list(root = list(threshold = "warn", appenders = list()))))
   before_threshold <- lgr$threshold
   before_appenders <- lgr$appenders
 
   expect_error(
-    lgr$config(list(
+    load_config(list(
       appenders = list(a = list(class = "AppenderConsole")),
       loggers = list(root = list(threshold = "debug", appenders = "unknown_ref"))
     ))

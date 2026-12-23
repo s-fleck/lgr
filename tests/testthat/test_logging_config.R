@@ -4,7 +4,6 @@ test_that("root logger can apply multi-logger configs", {
 
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     layouts = list(
       plain = list(class = "LayoutFormat", fmt = "%L %m")
     ),
@@ -24,7 +23,7 @@ test_that("root logger can apply multi-logger configs", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   expect_identical(lgr$threshold, 400L)
   expect_length(lgr$appenders, 1)
@@ -46,7 +45,7 @@ test_that("root logger can apply multi-logger configs", {
 test_that("re-applying a declarative config resets fields omitted from a mentioned logger", {
   sub <- get_logger("pkg/resettable")
 
-  lgr$config(
+  load_config(
     list(
       version = 1,
       loggers = list(
@@ -55,11 +54,10 @@ test_that("re-applying a declarative config resets fields omitted from a mention
           threshold = "debug",
           appenders = list(class = "AppenderConsole"),
           propagate = FALSE,
-          exception_handler = list(code = "function(e) NULL")
+          exception_handler = function(e) NULL
         )
       )
-    ),
-    allow_code = TRUE
+    )
   )
 
   expect_identical(lgr$threshold, 300L)
@@ -70,10 +68,10 @@ test_that("re-applying a declarative config resets fields omitted from a mention
 
   # a second config that mentions both loggers but omits every other field
   # must reset them to their defaults, not preserve the previous state
-  lgr$config(list(
+  load_config(list(
     version = 1,
     loggers = list(
-      root = list(),
+      root = list(appenders = list()),
       "pkg/resettable" = list()
     )
   ))
@@ -106,7 +104,7 @@ loggers:
     propagate: false
 "
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   expect_identical(lgr$threshold, 400L)
   expect_length(lgr$appenders, 1)

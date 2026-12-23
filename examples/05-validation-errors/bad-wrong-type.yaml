@@ -1,5 +1,4 @@
-disable_existing_loggers: maybe
-
 loggers:
   root:
     threshold: info
+    propagate: maybe

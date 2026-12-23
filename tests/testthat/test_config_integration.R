@@ -6,7 +6,6 @@ test_that("complete logging configuration works end-to-end", {
 
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     layouts = list(
       simple = list(class = "LayoutFormat", fmt = "%L: %m"),
       json = list(class = "LayoutJson")
@@ -42,7 +41,7 @@ test_that("complete logging configuration works end-to-end", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # act
   debug_output <- capture.output(lgr$debug("debug message"))
@@ -90,40 +89,11 @@ test_that("complete logging configuration works end-to-end", {
 })
 
 
-test_that("logger hierarchy with disable_existing_loggers works", {
-  skip_if_not_installed("yaml")
-
-  # Create a logger before config
-  old_logger <- get_logger("old")
-  old_logger$set_threshold("fatal")
-
-  cfg <- list(
-    version = 1,
-    disable_existing_loggers = TRUE,
-    appenders = list(
-      console = list(class = "AppenderConsole", threshold = "info")
-    ),
-    loggers = list(
-      root = list(threshold = "info", appenders = "console")
-    )
-  )
-
-  lgr$config(cfg)
-
-  # Old logger should be reset
-  expect_true(is_virgin_Logger("old"))
-
-  # Cleanup
-  lgr$config(NULL)
-})
-
-
 test_that("logger inheritance works with configuration", {
   skip_if_not_installed("yaml")
 
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     layouts = list(
       simple = list(class = "LayoutFormat", fmt = "%L %m")
     ),
@@ -156,7 +126,7 @@ test_that("logger inheritance works with configuration", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   app <- get_logger("app")
   app_module <- get_logger("app/module")
@@ -185,7 +155,6 @@ test_that("threshold levels are correctly configured from strings", {
 
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     appenders = list(
       console = list(class = "AppenderConsole", threshold = "info")
     ),
@@ -200,7 +169,7 @@ test_that("threshold levels are correctly configured from strings", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   expect_identical(lgr$threshold, NA_integer_)  # all
   expect_identical(get_logger("debug_logger")$threshold, 500L)
@@ -229,7 +198,6 @@ test_that("complex logger structure with multiple appenders and filters", {
 
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     layouts = list(
       simple = list(class = "LayoutFormat", fmt = "%L %m")
     ),
@@ -258,7 +226,7 @@ test_that("complex logger structure with multiple appenders and filters", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Log at various levels
   lgr$debug("root debug")
@@ -295,7 +263,6 @@ test_that("appender references are properly resolved", {
 
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     appenders = list(
       shared_console = list(class = "AppenderConsole", threshold = "info"),
       shared_buffer = list(class = "AppenderBuffer", threshold = "all", buffer_size = 50)
@@ -307,7 +274,7 @@ test_that("appender references are properly resolved", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Verify appenders are shared (same object references)
   root_console <- lgr$appenders[[1]]

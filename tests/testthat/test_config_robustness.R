@@ -1,71 +1,4 @@
-# logger class ----------------------------------------------------------------
-
-test_that("config without class keeps an existing LoggerGlue and its references", {
-  skip_if_not_installed("glue")
-  withr::defer({
-    lgr$config(NULL)
-    get_logger("robust/glue", reset = TRUE)
-  })
-
-  lg <- get_logger_glue("robust/glue")
-  lgr$config(list(loggers = list("robust/glue" = list(threshold = "warn"))))
-
-  expect_identical(get_logger("robust/glue"), lg)
-  expect_identical(lg$threshold, 300L)
-  expect_no_warning(lg$info("still valid"))
-})
-
-
-test_that("get_logger_glue() upgrades a logger that was configured without class", {
-  skip_if_not_installed("glue")
-  withr::defer({
-    lgr$config(NULL)
-    get_logger("robust/early", reset = TRUE)
-  })
-
-  cfg <- list(
-    appenders = list(buf = list(class = "AppenderBuffer")),
-    loggers = list("robust/early" = list(threshold = "warn", appenders = "buf", propagate = FALSE))
-  )
-  # a repeated config must not prevent the upgrade
-  lgr$config(cfg)
-  lgr$config(cfg)
-
-  lg <- get_logger_glue("robust/early")
-  expect_s3_class(lg, "LoggerGlue")
-  expect_identical(lg$threshold, 300L)
-  expect_false(lg$propagate)
-  lg$warn("a {x}", x = "message")
-  expect_identical(lg$appenders$buf$buffer_events[[1]]$msg, "a message")
-})
-
-
-test_that("get_logger_glue() still rejects loggers that are explicitly a Logger", {
-  withr::defer({
-    lgr$config(NULL)
-    get_logger("robust/explicit", reset = TRUE)
-  })
-
-  lgr$config(list(loggers = list(
-    "robust/explicit" = list(class = "Logger", threshold = "warn")
-  )))
-  expect_error(get_logger_glue("robust/explicit"), "must be an unconfigured")
-})
-
-
-# default config --------------------------------------------------------------
-
-test_that("an invalid default config falls back to basic_config()", {
-  skip_on_cran()
-  file <- withr::local_tempfile(lines = "Logger:\n  threshold: info", fileext = ".yaml")
-  withr::local_options(lgr.default_config = file)
-  withr::defer(lgr$config(NULL))
-
-  old <- lgr$config(NULL)
-  expect_warning(apply_default_config(), "falling back")
-  expect_length(lgr$appenders, 1)
-})
-
+# packages --------------------------------------------------------------------
 
 test_that("the reason why a package cannot be loaded is reported", {
   expect_error(get0_R6Class("notAPackage123::Foo"), "required for constructor.*could not be loaded")
@@ -79,11 +12,11 @@ test_that("empty YAML keys are treated like missing ones", {
   withr::defer(lgr$config(NULL))
   cfg <- "filters:\nloggers:\n  root:\n    appenders:\n    threshold: warn\n  robust/empty:\n"
 
-  expect_no_error(lgr$config(cfg))
+  expect_no_error(load_config(cfg))
   expect_identical(lgr$threshold, 300L)
   expect_length(lgr$appenders, 0)
 
-  expect_no_error(lgr$config(
+  expect_no_error(load_config(
     "appenders:\n  con:\n    class: AppenderConsole\n    layout:\n    filters:\nloggers:\n  root:\n    appenders: con\n"
   ))
 })
@@ -91,18 +24,18 @@ test_that("empty YAML keys are treated like missing ones", {
 
 test_that("JSON arrays behave like YAML sequences", {
   skip_if_not_installed("jsonlite")
-  json <- '{"layouts": {"l": {"class": "LayoutJson", "excluded_fields": ["rawMsg", "caller"]}}, "loggers": {}}'
-  yaml <- "layouts:\n  l:\n    class: LayoutJson\n    excluded_fields: [rawMsg, caller]\nloggers: {}\n"
+  json <- '{"layouts": {"l": {"class": "LayoutJson", "excluded_fields": ["rawMsg", "caller"]}}, "loggers": {"root": {"appenders": []}}}'
+  yaml <- "layouts:\n  l:\n    class: LayoutJson\n    excluded_fields: [rawMsg, caller]\nloggers: {root: {appenders: []}}\n"
 
-  expect_identical(read_config(json)$layouts, read_config(yaml)$layouts)
-  expect_no_error(resolve_config(read_config(json)))
+  expect_identical(prepare_config(json)$layouts, prepare_config(yaml)$layouts)
+  expect_no_error(resolve_config(prepare_config(json)))
 })
 
 
 test_that("a missing config file is reported as such", {
-  expect_error(read_config("nofile.yaml"), "'nofile.yaml' does not exist")
-  expect_error(read_config("C:\\some\\dir\\nofile.yaml"), "does not exist")
-  expect_no_error(read_config("version: 1"))
+  expect_error(prepare_config("nofile.yaml"), "'nofile.yaml' does not exist")
+  expect_error(prepare_config("C:\\some\\dir\\nofile.yaml"), "does not exist")
+  expect_no_error(suppressWarnings(prepare_config("version: 1")))
 })
 
 
@@ -116,18 +49,6 @@ test_that("substituted values are not interpolated again", {
 })
 
 
-test_that("the result of read_config() is not interpolated again", {
-  withr::defer(lgr$config(NULL))
-  cfg <- read_config(paste0(
-    "appenders:\n  con:\n    class: AppenderConsole\n",
-    "    layout: {class: LayoutFormat, fmt: \"$${NOPE} %m\"}\n",
-    "loggers:\n  root:\n    appenders: con\n"
-  ))
-  lgr$config(cfg)
-  expect_identical(lgr$appenders$con$layout$fmt, "${NOPE} %m")
-})
-
-
 test_that("number-like values are only converted if nothing is lost", {
   for (x in c("2026.10", "0012", "12345678901234567890", "1.0")) {
     expect_identical(coerce_interpolated(x), x)
@@ -138,36 +59,17 @@ test_that("number-like values are only converted if nothing is lost", {
 })
 
 
-# code gate -------------------------------------------------------------------
-
-test_that("LayoutGlue and its subclasses require allow_code", {
-  skip_if_not_installed("glue")
-  withr::defer(lgr$config(NULL))
-  layout <- list(class = "LayoutGlue", fmt = "{msg}")
-  named <- list(layouts = list(l = layout), loggers = list())
-  inline <- list(
-    appenders = list(a = list(class = "AppenderConsole", layout = layout)),
-    loggers = list()
-  )
-
-  expect_error(validate_config(named), "layouts.l.*allow_code")
-  expect_error(validate_config(inline), "appenders.a.layout.*allow_code")
-  expect_no_error(lgr$config(named, allow_code = TRUE))
-  expect_no_error(lgr$config(inline, allow_code = TRUE))
-
-  expect_true(is_layout_glue(R6::R6Class("LayoutSub", inherit = LayoutGlue)))
-  expect_false(is_layout_glue(LayoutFormat))
-})
-
+# functions -------------------------------------------------------------------
 
 test_that("list configs may contain functions", {
   withr::defer(lgr$config(NULL))
   handler <- function(e) NULL
   filter <- function(event) TRUE
 
-  lgr$config(list(loggers = list(root = list(
+  load_config(list(loggers = list(root = list(
     exception_handler = handler,
-    filters = list(filter)
+    filters = list(filter),
+    appenders = list()
   ))))
   expect_identical(lgr$exception_handler, handler)
   expect_identical(lgr$filters[[1]], filter)
@@ -178,7 +80,7 @@ test_that("list configs may contain functions", {
 
 test_that("appenders and filters keep their names", {
   withr::defer(lgr$config(NULL))
-  lgr$config(list(
+  load_config(list(
     filters = list(f = list(class = "FilterForceLevel", level = "info")),
     loggers = list(root = list(
       appenders = list(console = list(class = "AppenderConsole"), buffer = list(class = "AppenderBuffer")),
@@ -201,14 +103,14 @@ test_that("invalid filters and appenders fail before any logger is changed", {
   lg <- get_logger("aaa")$set_threshold("fatal")
 
   expect_error(
-    lgr$config(list(loggers = list(
+    load_config(list(loggers = list(
       aaa = list(threshold = "trace"),
-      root = list(filters = list(list(ref = "base::identity")))
+      root = list(appenders = list(), filters = list(list(ref = "base::identity")))
     ))),
     "event"
   )
   expect_error(
-    lgr$config(list(loggers = list(
+    load_config(list(loggers = list(
       aaa = list(threshold = "trace"),
       root = list(appenders = list(list(class = "LayoutFormat")))
     ))),
@@ -228,7 +130,7 @@ test_that("advanced.yaml logs metrics when they are enabled", {
   withr::local_envvar(METRICS_ENABLED = "true")
   dir.create("logs")
 
-  lgr$config(config)
+  load_config(config)
   capture.output(lgr$info("hello"))
   res <- jsonlite::fromJSON(readLines("logs/metrics.jsonl"))
   expect_identical(res$msg, "hello")

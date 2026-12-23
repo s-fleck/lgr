@@ -96,21 +96,7 @@ lg$config(list(
 
 lg$config(NULL)  # resets logger to unconfigured state
 
-# Via a declarative config (see ?config for the full format)
-cfg <- "
-loggers:
-  test:
-    threshold: error
-    propagate: false
-    appenders:
-      console:
-        class: AppenderConsole
-        threshold: info
-"
-
-lgr$config(cfg)
-lg$config(NULL)
-lgr$config(NULL)
+# Use load_config() to configure all loggers with a config file, see ?config
 
 ## ------------------------------------------------
 ## Method `Logger$list_log()`
@@ -432,31 +418,22 @@ lg$list_log(list(level = 400, msg = "example"))
 \if{html}{\out{<a id="method-Logger-config"></a>}}
 \if{latex}{\out{\hypertarget{method-Logger-config}{}}}
 \subsection{\code{Logger$config()}}{
-  Load a Logger configuration. See \link{config} for the
-declarative configuration format.
+  Configure this Logger. All settings that are not given are
+reset to their defaults. Use \code{\link[=load_config]{load_config()}} to configure all loggers
+from a YAML/JSON file or an equivalent \code{list}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Logger$config(cfg = NULL, allow_code = FALSE)}
+    \preformatted{Logger$config(cfg = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{cfg}}{\itemize{
-\item \code{NULL} (to reset the logger config to the default/unconfigured state);
-\item a plain \code{list} of already-constructed values with any or all of the
-elements \code{appenders}, \code{threshold}, \code{filters}, \code{propagate},
-\code{exception_handler} (applicable to any Logger). Elements that are not
-given are reset to their defaults; or
-\item a declarative config: the path to a YAML/JSON config file, a
-\code{character} scalar containing YAML/JSON, or a \code{list} following the
-schema described in \link{config} (must be applied via the root logger,
-e.g. \code{lgr$config(...)}).
+\item \code{NULL} to reset the Logger to its unconfigured state; or
+\item a named \code{list} with any or all of the elements \code{appenders},
+\code{threshold}, \code{filters}, \code{propagate} and \code{exception_handler}.
 }}
-      \item{\code{allow_code}}{\code{TRUE} or \code{FALSE}. Whether to permit the inline
-\verb{code:} form in a declarative config, which evaluates
-config-supplied R source. Only relevant for declarative configs. See
-\link{config}.}
     }
     \if{html}{\out{</div>}}
   }

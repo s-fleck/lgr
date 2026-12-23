@@ -183,6 +183,8 @@ remove_appender <- function(
 #' @param n `integer` scalar. Show only the last `n` log entries that match
 #'   `threshold`
 #'
+#' @param threshold `character` or `integer` scalar. The minimum [log
+#'   level][log_levels] of the events that should be returned or shown.
 #' @inheritParams basic_config
 #'
 #' @return `show_log()` prints to the console and returns whatever the target

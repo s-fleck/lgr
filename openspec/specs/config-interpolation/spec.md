@@ -3,9 +3,9 @@
 ## Purpose
 
 Defines environment-variable interpolation for lgr config values: substitution
-syntax, type coercion of interpolated values, exclusion of inline code payloads
-from interpolation, default values, missing-variable error handling, and
-escaping of literal `${...}` sequences.
+syntax, type coercion of interpolated values, default values, missing-variable
+error handling, escaping of literal `${...}` sequences, and the exemption of
+disabled components from interpolation.
 
 ## Requirements
 
@@ -67,20 +67,6 @@ coerced values are validated and applied like literals.
 - **THEN** the resolved value SHALL be the string `host:8080` and SHALL NOT be
   coerced to a number
 
-### Requirement: Inline code payloads are not interpolated
-
-Interpolation SHALL NOT be applied to the string value of an inline `code:` key
-(see `config-schema`, "Function-valued keys"). Interpolating environment values
-into R source would be a code-injection vector and is disallowed; a `code:`
-payload SHALL be passed through to evaluation (when `allow_code = TRUE`)
-verbatim.
-
-#### Scenario: Code payload left untouched by interpolation
-
-- **WHEN** a `code:` value contains the text `${HOME}`
-- **THEN** the `${HOME}` SHALL remain literal in the R source and SHALL NOT be
-  replaced with an environment value
-
 ### Requirement: Default values for interpolation
 
 The interpolation syntax SHALL support inline defaults using
@@ -120,3 +106,20 @@ SHALL be emitted as a single literal `${...}` with no interpolation.
 - **WHEN** a config value contains `$${NOT_A_VAR}`
 - **THEN** the resolved value SHALL be the literal `${NOT_A_VAR}` and no
   environment lookup SHALL occur
+
+### Requirement: Disabled components are not interpolated
+
+The `enabled` key of a component definition SHALL be interpolated first. If the
+component is disabled, the rest of its definition SHALL NOT be interpolated, so
+that it may refer to environment variables that are not set.
+
+#### Scenario: Secret of a disabled appender is not set
+
+- **WHEN** an appender sets `enabled: ${DT_ENABLED:-false}` and `url: ${DT_URL}`,
+  and neither variable is set
+- **THEN** loading SHALL succeed without that appender
+
+#### Scenario: Secret of an enabled appender is not set
+
+- **WHEN** the same config is loaded with `DT_ENABLED` set to `true`
+- **THEN** loading SHALL fail with an error naming `DT_URL`

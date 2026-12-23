@@ -2,6 +2,13 @@
 #'
 #' For details please refer to `vignette("lgr", package = "lgr")`.
 #'
+#' @section Configuration:
+#'
+#' When lgr is loaded, the root logger logs to the console. To use a config file
+#' (see [config]), call [`lgr::load_config()`][load_config] once at the start of a
+#' script. Packages should never do that. The option `lgr.default_config` and the
+#' environment variable `LGR_DEFAULT_CONFIG` have no effect without that call.
+#'
 #' @section Options:
 #'
 #' You can also set these options in your `.Rprofile` to make them permanent.
@@ -18,16 +25,17 @@
 #'     [remove_log_levels()]}
 #'  \item{`lgr.default_threshold`}{
 #'    `character` or `integer` scalar. The minimum [log level][log_levels] that
-#'    should be processed by the root logger. Defaults to `400` (`"info"`),
-#'    or to the value of the environment variable `LGR_DEFAULT_THRESHOLD`
-#'    if it is set. This option overrides the threshold specified in
-#'    `lgr.default_config` if both are set.
+#'    should be processed by the root logger in scripts that use lgr without a
+#'    config, unless they set a threshold themselves. Defaults to the value of the
+#'    environment variable `LGR_DEFAULT_THRESHOLD` if it is set, or else to `400`
+#'    (`"info"`). This has no effect on configs. To change the level of a config
+#'    from outside, use `threshold: ${LOG_LEVEL:-info}` in the config.
 #'  }
 #'  \item{`lgr.default_config`}{
-#'    Default declarative configuration applied to the root logger on package
-#'    load: a path to a YAML/JSON file, a `character` scalar containing
-#'    YAML/JSON, or a `list`. See [config] for details. Defaults to the value
-#'    of the environment variable `LGR_DEFAULT_CONFIG` if it is set.
+#'    The config that [load_config()] applies if it is called without arguments:
+#'    a path to a YAML/JSON file, a `character` scalar containing YAML/JSON, or a
+#'    `list`. See [config] for details. If this is not set, the environment
+#'    variable `LGR_DEFAULT_CONFIG` is used.
 #'  }
 #'  \item{`lgr.suspend_logging`}{`TRUE` or `FALSE`. Suspend all logging for
 #'    all loggers. Defaults to the `TRUE` if the environment variable
@@ -109,10 +117,13 @@ NULL
     )
 
 
+    # must be set before `LGR_DEFAULT_THRESHOLD` is read, which can be a level name
+    if (!"lgr.log_levels" %in% names(op)) options(op.this["lgr.log_levels"])
+
+
   # +- options from envars -------------------------------------------------
     op.this[["lgr.suspend_logging"]]   <- get_envar_suspend_logging()
-    op.this[["lgr.default_config"]]    <- get_envar_default_config()
-    op.this[["lgr.default_threshold"]] <- get_envar_default_threshold(fallback = 400)
+    op.this[["lgr.default_threshold"]] <- get_envar_default_threshold() %||% 400L
 
 
   # +- set options (if they were not set manually before) ------------------
@@ -133,33 +144,47 @@ NULL
       envir = parent.env(environment())
     )
 
-    # config
-    apply_default_config()
-
-  lgr$set_threshold(getOption("lgr.default_threshold", 400L))
+    # Configs are only applied by `load_config()`, because packages that depend
+    # on lgr cannot be loaded at this point.
+    basic_config()
 }
 
 
 
 
-apply_default_config <- function(){
-  default_config <- getOption("lgr.default_config")
+# threshold of the root logger if there is no config
+get_default_threshold <- function(){
+  standardize_default_threshold(
+    getOption("lgr.default_threshold"),
+    "Option 'lgr.default_threshold'"
+  ) %||%
+    get_envar_default_threshold() %||%
+    400L
+}
 
-  if (is.null(default_config)){
-    basic_config()
 
-  } else {
-    tryCatch(
-      lgr$config(default_config),
-      error = function(e) {
-        warning(
-          "The option 'lgr.default_config' is set to an invalid config, ",
-          "falling back to `basic_config()`: ", e$message, call. = FALSE
-        )
-        basic_config()
-      }
-    )
+
+
+# returns `NULL` if `x` is not set or not valid
+standardize_default_threshold <- function(x, label){
+  if (is.null(x)){
+    return(NULL)
   }
+
+  if (is_scalar_character(x) && !is_threshold(x)){
+    number <- suppressWarnings(as.integer(x))
+    x <- if (is.na(number)) tolower(x) else number
+  }
+
+  if (!is_threshold(x)){
+    warning(
+      label, " is set to ", preview_object(x), ", which is not a valid threshold",
+      call. = FALSE
+    )
+    return(NULL)
+  }
+
+  standardize_threshold(x)
 }
 
 
@@ -189,58 +214,15 @@ get_envar_suspend_logging <- function(){
 
 
 
-get_envar_default_config <- function(){
-  envar_default_config <- Sys.getenv("LGR_DEFAULT_CONFIG")
+get_envar_default_threshold <- function(){
+  envar_default_threshold <- Sys.getenv("LGR_DEFAULT_THRESHOLD")
 
-  if (is_blank(envar_default_config)){
-    NULL
-  } else if (!is_scalar_character(envar_default_config)){
-    warning("Environment variable 'LGR_DEFAULT_CONFIG' must be a path to a YAML or JSON config file", call. = FALSE)
-    NULL
-  } else if (!file.exists(envar_default_config)){
-    warning(
-      "Environment variable 'LGR_DEFAULT_CONFIG' is set but '", envar_default_config,
-      "' is not a path to a readable file", call. = FALSE
-    )
+  if (is_blank(envar_default_threshold)){
     NULL
   } else {
-    # the path is returned as-is; parsing/validation happens lazily when
-    # `lgr$config()` applies it (see `.onLoad()`)
-    envar_default_config
-  }
-}
-
-
-
-
-get_envar_default_threshold <- function(fallback = 400){
-  envvar_default_threshold <- tolower(Sys.getenv("LGR_DEFAULT_THRESHOLD"))
-
-  if (!is_scalar(envvar_default_threshold)){
-    warning(
-      "Environment variable 'LGR_DEFAULT_THRESHOLD' bust be a single",
-      "numeric or character value.", call. = FALSE
-    )
-    return(fallback)
-  }
-
-  int_threshold <- suppressWarnings(as.integer(envvar_default_threshold))
-
-  if (!is.na(int_threshold))
-      envvar_default_threshold <- int_threshold
-
-  if (is_blank(envvar_default_threshold)){
-    fallback
-  } else {
-    tryCatch(
-      standardize_threshold(envvar_default_threshold),
-      error = function(e){
-        warning(
-          "Environment variable 'LGR_DEFAULT_THRESHOLD' is set but '", envvar_default_threshold,
-          "' is not a valid threshold", call. = FALSE
-        )
-        fallback
-      }
+    standardize_default_threshold(
+      envar_default_threshold,
+      "Environment variable 'LGR_DEFAULT_THRESHOLD'"
     )
   }
 }

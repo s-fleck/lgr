@@ -1,5 +1,4 @@
 version: 1
-disable_existing_loggers: true
 
 layouts:
   text:
@@ -25,10 +24,10 @@ loggers:
     threshold: info
     appenders: [console, buffer]
 
+  # events are passed on to the appenders of root, so attaching `buffer` here
+  # as well would log them twice
   app:
     threshold: debug
-    appenders: [buffer]
-    propagate: true
 
   app/db:
     threshold: all

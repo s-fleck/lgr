@@ -15,7 +15,7 @@ Sys.unsetenv(c("LGR_DEMO_LOG_DIR", "LGR_DEMO_BUFFER_SIZE"))
 Sys.setenv(LGR_DEMO_LOG_DIR = log_dir)
 threshold_before <- lgr$threshold
 appenders_before <- length(lgr$appenders)
-res <- try(lgr$config(cfg_path), silent = TRUE)
+res <- try(load_config(cfg_path), silent = TRUE)
 cat("error was raised:", inherits(res, "try-error"), "\n")            # EXPECT: TRUE
 cat("error mentions LGR_DEMO_BUFFER_SIZE:",
     grepl("LGR_DEMO_BUFFER_SIZE", res, fixed = TRUE), "\n")            # EXPECT: TRUE
@@ -25,12 +25,12 @@ cat("root appenders count unchanged:", identical(length(lgr$appenders), appender
 # --- 2. Default used when var is unset, value used when set ---------------
 cat("\n--- ${VAR:-default} ---\n")
 Sys.setenv(LGR_DEMO_BUFFER_SIZE = "42")
-lgr$config(cfg_path)  # LGR_DEMO_LEVEL still unset -> default "info" applies
+load_config(cfg_path)  # LGR_DEMO_LEVEL still unset -> default "info" applies
 cat("root threshold (from default 'info'):", lgr$threshold, "(400)\n")  # EXPECT: 400
 lgr$config(NULL)
 
 Sys.setenv(LGR_DEMO_LEVEL = "debug")
-lgr$config(cfg_path)
+load_config(cfg_path)
 cat("root threshold (from set var 'debug'):", lgr$threshold, "(500)\n")  # EXPECT: 500
 
 # --- 3. Type coercion ------------------------------------------------------
@@ -51,7 +51,7 @@ lgr$config(NULL)
 
 # --- 5. Escaping a literal ${...} ------------------------------------------
 cat("\n--- $${...} escaping ---\n")
-lgr$config(list(loggers = list(root = list(
+load_config(list(loggers = list(root = list(
   threshold = "info",
   appenders = list(console = list(
     class = "AppenderConsole",

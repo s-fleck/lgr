@@ -1,7 +1,6 @@
 test_that("comprehensive config loads and applies correctly", {
   cfg <- list(
     version = 1,
-    disable_existing_loggers = TRUE,
     layouts = list(
       simple = list(class = "LayoutFormat", fmt = "%L %m"),
       detailed = list(class = "LayoutFormat", fmt = "%L [%t] <%c> %m")
@@ -53,7 +52,7 @@ test_that("comprehensive config loads and applies correctly", {
     )
   )
 
-  lgr$config(cfg)
+  load_config(cfg)
 
   # Test root logger
   expect_identical(lgr$threshold, 500L)  # debug
@@ -97,7 +96,7 @@ test_that("comprehensive JSON config loads and applies correctly", {
   )
   expect_true(file.exists(config_file))
 
-  lgr$config(config_file)
+  load_config(config_file)
 
   # Test root logger configuration
   expect_identical(lgr$threshold, 500L)
