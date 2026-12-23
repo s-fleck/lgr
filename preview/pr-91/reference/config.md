@@ -1,148 +1,182 @@
 # Declarative Logger Configuration
 
-lgr can be configured from a single canonical, versioned configuration
-format (`version: 1`) that can express the *entire* logger hierarchy:
-the root logger, descendant loggers, and reusable named `layouts`,
-`filters` and `appenders`. Use
-[Logger\$config()](https://s-fleck.github.io/lgr/reference/Logger.md)
-(usually via `lgr$config()`) to apply such a config, or
-[`read_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)/[`validate_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)
-to check a config without applying it.
+lgr can be configured from a single YAML or JSON file (or an equivalent
+R `list`) that describes the *entire* logger hierarchy: the root logger,
+descendant loggers, and reusable named `layouts`, `filters` and
+`appenders`. Use
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+to apply a config, and
+[`validate_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+to check one without applying it.
+
+## One config per deployment
+
+lgr expects one complete config that describes the logging of a whole
+project or deployment. **What is not in the config does not exist:** the
+result of applying it does not depend on anything that was configured
+before.
+
+- Loggers that are not listed, including the root logger, are reset:
+  they have no appenders, no filters, no threshold of their own, and
+  they propagate. The threshold of the root logger is reset to `info`.
+
+- Settings that a listed logger does not specify are reset to the same
+  defaults.
+
+- No appenders are added that the config does not contain. If no logger
+  has an `appenders` key, nothing would be logged, so lgr warns. Use
+  `appenders: []` if that is intended.
+
+Existing logger objects are only reconfigured, never replaced, so
+references to them (such as the `lg` object of a package) stay valid.
+
+Applying a second config replaces the first one. To combine several
+configs, for example a default and one per environment, merge them as R
+lists (e.g. with
+[`utils::modifyList()`](https://rdrr.io/r/utils/modifyList.html) or the
+config package) and pass the result to
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md).
+If only a few values differ, environment variables are usually enough
+(see below).
+
+## Applying a config
+
+Scripts call
+[`lgr::load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+**once at the start**, either with a config or without arguments to use
+the default config. The default config is given by the option
+`lgr.default_config` or else the environment variable
+`LGR_DEFAULT_CONFIG`. These have no effect unless
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+is called without arguments; just loading lgr does not read them.
+
+Packages should never call
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md),
+especially not in `.onLoad()`: logging is configured by the user of a
+package, and packages that depend on lgr may not be loadable at that
+point.
+
+The default threshold (option `lgr.default_threshold` or environment
+variable `LGR_DEFAULT_THRESHOLD`) is meant for scripts that use lgr
+without a config. It has no effect on configs. To change the level of a
+config from outside, use `threshold: ${LOG_LEVEL:-info}`.
 
 ## Top-level structure
 
-A config document is a mapping with an optional `version` (defaults to
-`1`; no other value is currently supported), an optional
-`disable_existing_loggers` flag, and the optional sections `layouts`,
-`filters`, `appenders` and `loggers`. `loggers` is a mapping from logger
-name (`root` for the root logger, `/`-separated names such as `app/db`
-for descendants) to a logger definition supporting `class` (`"Logger"`
-or `"LoggerGlue"`), `threshold`, `appenders`, `filters`, `propagate` and
-`exception_handler`. `layouts`/`filters`/`appenders` are mappings from a
-user-chosen component name to a component definition: a mapping with a
-`class` key (e.g. `class: AppenderConsole`, optionally namespaced as
-`pkg::ClassName`) plus the remaining keys as constructor arguments.
-Component names can be referenced by name wherever a
-`layouts`/`filters`/ `appenders` value is expected (in another
-component, or in a logger); such references are resolved once and the
-resulting object is shared. Appenders and filters can also be defined
-inline instead of referenced by name.
+A config is a mapping with the following keys, all of which are
+optional:
 
-Function-valued positions – a logger's `exception_handler`, filter
-entries, and (as of the generalized form) **any** constructor argument
-of a `layouts`/`filters`/`appenders` component (e.g. a `LayoutJson`'s
-`transform_event`, or an appender's dynamic `index`) – accept one of: a
-**name reference** (a bare `character` scalar for `exception_handler`,
-or an explicit `{ ref: <name> }`), resolved by lookup (`<pkg>::<name>`
-supported); an **inline code** form (`{ code: "<R source>" }`), the only
-form that evaluates config-supplied source and is therefore rejected
-unless the loader is called with `allow_code = TRUE`; and, for filters
-only, a `{ class: <FilterClass>, ... }` spec (constructing an R6
-[EventFilter](https://s-fleck.github.io/lgr/reference/EventFilter.md))
-or a bare-string reference to a named `filters` component. Outside of
-these explicit `{ ref: ... }`/`{ code: ... }` forms, a plain `character`
-scalar in an ordinary argument position is always a literal string,
-never an implicit function reference.
+- `version`: must be `1`, which is also the default.
 
-## `enabled`
+- `layouts`, `filters`, `appenders`: mappings from a name of your choice
+  to a component definition.
 
-Component definitions under `layouts`/`filters`/`appenders`, and logger
-definitions under `loggers`, accept an optional `enabled` key (a
-boolean, defaulting to `TRUE`) – the natural target for `${VAR:-false}`
-interpolation, so a sink can be toggled per environment without adding
-or removing YAML blocks. When `enabled: false` on a *named* component,
-it is not instantiated, and any `appenders:`/`filters:` list entry
-elsewhere that references it by name is silently dropped rather than
-treated as an "unknown reference" error; an inline (unnamed) component
-definition with `enabled: false` is likewise dropped from whichever list
-it appears in. When `enabled: false` on a logger definition, that logger
-is fully reset to its default/unconfigured state (as if it had never
-been configured), regardless of whatever state it was in before – this
-keeps re-applying the config idempotent, rather than depending on the
-logger's prior state.
+- `loggers`: a mapping from logger name to logger definition. `root` is
+  the root logger, names separated by `/`, such as `app/db`, are its
+  descendants.
 
-## Applying a config is a full snapshot, not a patch
+## Loggers
 
-A logger definition under `loggers` fully determines that logger's
-`threshold`, `appenders`, `filters`, `propagate` and
-`exception_handler`: any of these keys that are *not* given for a listed
-logger are reset to their default (no threshold/inherited, no appenders,
-no filters, `propagate: true`, the default exception handler) rather
-than left as they were before the config was applied. This makes
-re-applying the same declarative config (or switching between config
-files) reproducible and independent of whatever state a Logger happened
-to be in beforehand. Note that this differs from the plain
-(non-declarative) `list` form accepted by
-[Logger\$config()](https://s-fleck.github.io/lgr/reference/Logger.md),
-which only touches the elements it is given and leaves everything else
-untouched.
+A logger definition supports `threshold`, `appenders`, `filters`,
+`propagate` and `exception_handler`. `appenders` and `filters` accept a
+name, a component definition, or a list or mapping of these.
 
-## `disable_existing_loggers`
+Use `threshold: off` to silence a logger. YAML reads an unquoted `off`
+as `false`, so lgr treats `false` as `off` for every `threshold` in a
+config.
 
-If `TRUE`, every pre-existing non-root logger *not* named under
-`loggers` is reset to its default/unconfigured state before the rest of
-the config is applied (loggers that *are* named under `loggers` are
-unaffected by this flag; they always end up in the state the config
-describes for them, per the previous section). Defaults to `FALSE`, so
-orphaned loggers are left alone unless you opt in.
+Whether a logger is a
+[LoggerGlue](https://s-fleck.github.io/lgr/reference/LoggerGlue.md) is
+not part of the config, but decided by the code that logs. If a config
+is applied before a package calls
+[`get_logger_glue()`](https://s-fleck.github.io/lgr/reference/get_logger.md),
+the logger keeps the settings from the config.
 
-**Resetting is not the same as silencing.** A reset logger gets
-`propagate = TRUE` and no appenders/threshold of its own, i.e. it now
-inherits its ancestors' appenders and threshold. If a logger was
-deliberately muted (e.g. `propagate: false` with no appenders) before
-the reset, this can make it *more* verbose afterwards, not less – it
-starts forwarding events to whichever ancestor appenders it now inherits
-from.
+## Components
 
-## Environment variable interpolation
+A component definition is a mapping with a `class`, such as
+`AppenderConsole`. The remaining keys are passed on as arguments to the
+constructor of that class. For classes from other packages, use
+`pkg::Class` (e.g. `lgrExtra::AppenderDynatrace`), so that the package
+is loaded if necessary.
 
-Scalar string values may contain `${VAR}` (substituted with the value of
-environment variable `VAR`) or `${VAR:-default}` (using `default` when
-`VAR` is unset or empty). A literal `${...}` can be produced with the
-escape `$${...}`. A value produced *entirely* by interpolation is
-leniently coerced (number-like to `numeric`, `true`/`false` to
-`logical`), so `size: ${SIZE}` behaves like a literal `size: 1048576`.
-Interpolation happens before validation and is never applied to `code:`
-payloads.
+Components can be defined in the sections `layouts`, `filters` and
+`appenders` and referenced by name, or defined inline where they are
+used. All references to a named component share the same object.
 
-## Safety
+Set `enabled: false` to disable a component. It is not created, and
+references to it are dropped. Together with environment variables, this
+can be used to toggle appenders: `enabled: ${METRICS_ENABLED:-false}`.
+The other environment variables that a disabled component refers to do
+not have to be set.
 
-Loading a config never evaluates config-supplied R source by default.
-Only the `code:` form does so, and it is rejected during validation
-unless the caller passes `allow_code = TRUE`. All other forms
-(name/`ref` references, `class` specs, named-component references) are
-data, not source, and are always available.
+## Functions
 
-## Environment-layered configs
+Functions are given by name: `{ ref: name }` or `{ ref: "pkg::name" }`.
+This works for filters, `exception_handler` and all constructor
+arguments of components (e.g. `transform_event` of
+[LayoutJson](https://s-fleck.github.io/lgr/reference/LayoutJson.md)).
+For `exception_handler`, the name alone is enough. For filters, a name
+alone refers to an entry of the section `filters`, and for constructor
+arguments it is an ordinary string. If a config is supplied as an R
+`list`, it can also contain functions.
 
-lgr's config format itself is deliberately *not* environment-aware – it
-describes one logger hierarchy, not a `default`/`qa`/`prod` bundle of
-them. If you need different values per deployment stage, merge them
-*before* calling
-[`read_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)/[Logger\$config()](https://s-fleck.github.io/lgr/reference/Logger.md),
-rather than asking lgr to do the merging:
+A mapping is only treated as a function if `ref` is its only key.
 
-- for simple cases, `${VAR}`/`${VAR:-default}` interpolation (see above)
-  is usually enough on its own – e.g.
-  `isEnabled: ${ELASTIC_ENABLED:-false}`;
+## Environment variables
 
-- for config files that look like:
+Strings may contain `${VAR}` or `${VAR:-default}`; the default is used
+if `VAR` is unset or empty. Use `$${...}` for a literal `${...}`. If a
+value consists only of a variable, it is converted to a number or
+boolean if possible, so that `size: ${SIZE}` behaves like
+`size: 1048576`. Numbers that would be changed by the conversion (e.g.
+`0012` or `2026.10`) stay `character`. Substituted values are not
+interpolated again.
 
-      default:
-        logger:
-          appenders: {...}
-      qa:
-        logger:
-          appenders: {...}
+## Security
 
-  (one `default` section plus per-environment overrides, a common
-  pattern e.g. with the config package), load and merge the relevant
-  sections yourself – `config::get(file = "logger.yaml", config = "qa")`
-  or a plain `utils::modifyList(default_cfg, env_cfg)` – and pass the
-  *already-merged* `list` to
-  [`read_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)/`Logger$config()`.
+Configs are **trusted input**, like R scripts. They can create objects
+of any class from any installed package and refer to any function, and
+layouts such as
+[LayoutGlue](https://s-fleck.github.io/lgr/reference/LayoutGlue.md)
+evaluate R code. Do not load configs from sources that you would not run
+a script from.
 
 ## See also
 
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md),
+[`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md),
 [Logger](https://s-fleck.github.io/lgr/reference/Logger.md),
-`vignette("configuring-lgr", package = "lgr")`
+[`vignette("lgr", package = "lgr")`](https://s-fleck.github.io/lgr/articles/lgr.md)
+
+## Examples
+
+``` r
+cfg <- "
+appenders:
+  console:
+    class: AppenderConsole
+    threshold: ${LOG_LEVEL:-info}
+
+loggers:
+  root:
+    appenders: console
+  noisy:
+    threshold: off
+"
+
+if (requireNamespace("yaml")) {
+  load_config(cfg)
+  lgr$info("hello")
+  get_logger("noisy")$fatal("this is not logged")
+}
+#> INFO  [22:36:19.346] hello
+
+# reset to default config
+get_logger("noisy")$config(NULL)
+basic_config()
+#> <LoggerRoot> [info] root
+#> 
+#> appenders:
+#>   console: <AppenderConsole> [all] -> console
+```

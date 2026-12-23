@@ -323,5 +323,5 @@ event <- LogEvent$new(
 )
 lo <- LayoutFormat$new()
 lo$format_event(event)
-#> [1] "ERROR [2026-10-21 21:18:08.198] a test message"
+#> [1] "ERROR [2026-12-23 22:36:14.557] a test message"
 ```

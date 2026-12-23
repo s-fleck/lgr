@@ -70,6 +70,7 @@ if (requireNamespace("cli")){
 #> │ └─ger                            
 #> │   └─test                         
 #> ├─mylogger                         
+#> ├─noisy                            
 #> ├─plant                            
 #> │ └─shrub                          
 #> │   └─leaf                         

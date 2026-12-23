@@ -45,14 +45,15 @@ logger_index()
 #> 6           log/ger      FALSE       400                TRUE      TRUE
 #> 7      log/ger/test      FALSE       400                TRUE      TRUE
 #> 8          mylogger      FALSE       400                TRUE      TRUE
-#> 9             plant      FALSE       400                TRUE      TRUE
-#> 10      plant/shrub      FALSE       400                TRUE      TRUE
-#> 11 plant/shrub/leaf      FALSE       400                TRUE      TRUE
-#> 12            shrub      FALSE       400                TRUE      TRUE
-#> 13       shrub/leaf      FALSE       400                TRUE      TRUE
-#> 14             test      FALSE       400                TRUE      TRUE
-#> 15             tree      FALSE       400                TRUE      TRUE
-#> 16        tree/leaf      FALSE       400                TRUE      TRUE
+#> 9             noisy      FALSE       400                TRUE      TRUE
+#> 10            plant      FALSE       400                TRUE      TRUE
+#> 11      plant/shrub      FALSE       400                TRUE      TRUE
+#> 12 plant/shrub/leaf      FALSE       400                TRUE      TRUE
+#> 13            shrub      FALSE       400                TRUE      TRUE
+#> 14       shrub/leaf      FALSE       400                TRUE      TRUE
+#> 15             test      FALSE       400                TRUE      TRUE
+#> 16             tree      FALSE       400                TRUE      TRUE
+#> 17        tree/leaf      FALSE       400                TRUE      TRUE
 #>    n_appenders
 #> 1            1
 #> 2            0
@@ -70,4 +71,5 @@ logger_index()
 #> 14           0
 #> 15           0
 #> 16           0
+#> 17           0
 ```

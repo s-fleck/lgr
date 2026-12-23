@@ -349,37 +349,23 @@ jobs.
 
 ### `Logger$config()`
 
-Load a Logger configuration. See
-[config](https://s-fleck.github.io/lgr/reference/config.md) for the
-declarative configuration format.
+Configure this Logger. All settings that are not given are reset to
+their defaults. Use
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+to configure all loggers from a YAML/JSON file or an equivalent `list`.
 
 #### Usage
 
-    Logger$config(cfg = NULL, allow_code = FALSE)
+    Logger$config(cfg = NULL)
 
 #### Arguments
 
 - `cfg`:
 
-  - `NULL` (to reset the logger config to the default/unconfigured
-    state);
+  - `NULL` to reset the Logger to its unconfigured state; or
 
-  - a plain `list` of already-constructed values with any or all of the
-    elements `appenders`, `threshold`, `filters`, `propagate`,
-    `exception_handler` (applicable to any Logger); or
-
-  - a declarative config: the path to a YAML/JSON config file, a
-    `character` scalar containing YAML/JSON, or a `list` following the
-    schema described in
-    [config](https://s-fleck.github.io/lgr/reference/config.md) (must be
-    applied via the root logger, e.g. `lgr$config(...)`).
-
-- `allow_code`:
-
-  `TRUE` or `FALSE`. Whether to permit the inline `code:` form in a
-  declarative config, which evaluates config-supplied R source. Only
-  relevant for declarative configs. See
-  [config](https://s-fleck.github.io/lgr/reference/config.md).
+  - a named `list` with any or all of the elements `appenders`,
+    `threshold`, `filters`, `propagate` and `exception_handler`.
 
 ------------------------------------------------------------------------
 
@@ -567,19 +553,19 @@ programmatically
 ``` r
 # lgr::lgr is the root logger that is always available
 lgr$info("Today is a good day")
-#> INFO  [21:18:09.702] Today is a good day
+#> INFO  [22:36:16.042] Today is a good day
 lgr$fatal("This is a serious error")
-#> FATAL [21:18:09.703] This is a serious error
+#> FATAL [22:36:16.043] This is a serious error
 
 # Loggers use sprintf() for string formatting by default
 lgr$info("Today is %s", Sys.Date() )
-#> INFO  [21:18:09.703] Today is 2026-10-21
+#> INFO  [22:36:16.045] Today is 2026-12-23
 
 # If no unnamed `...` are present, msg is not passed through sprintf()
 lgr$fatal("100% bad")  # so this works
-#> FATAL [21:18:09.704] 100% bad
+#> FATAL [22:36:16.046] 100% bad
 lgr$fatal("%s%% bad", 100)  # if you use unnamed arguments, you must escape %
-#> FATAL [21:18:09.705] 100% bad
+#> FATAL [22:36:16.047] 100% bad
 
 # You can create new loggers with get_logger()
 tf <- tempfile()
@@ -589,9 +575,9 @@ lg <- get_logger("mylogger")$set_appenders(AppenderFile$new(tf))
 # logger, which is by default the root logger. This is why the following
 # writes not only the file 'tf', but also to the console.
 lg$fatal("blubb")
-#> FATAL [21:18:09.707] blubb
+#> FATAL [22:36:16.050] blubb
 readLines(tf)
-#> [1] "FATAL [2026-10-21 21:18:09.707] blubb"
+#> [1] "FATAL [2026-12-23 22:36:16.050] blubb"
 
 # This logger's print() method depicts this relationship.
 child <- get_logger("lg/child")
@@ -607,12 +593,12 @@ print(child$name)
 tf2 <- tempfile()
 lg$add_appender(AppenderFile$new(tf2, layout = LayoutJson$new()))
 lg$info("Not all %s support custom fields", "appenders", type = "test")
-#> INFO  [21:18:09.711] Not all appenders support custom fields {type: `test`}
+#> INFO  [22:36:16.073] Not all appenders support custom fields {type: `test`}
 cat(readLines(tf), sep = "\n")
-#> FATAL [2026-10-21 21:18:09.707] blubb
-#> INFO  [2026-10-21 21:18:09.711] Not all appenders support custom fields {"type":"test"}
+#> FATAL [2026-12-23 22:36:16.050] blubb
+#> INFO  [2026-12-23 22:36:16.073] Not all appenders support custom fields {"type":"test"}
 cat(readLines(tf2), sep = "\n")
-#> {"level":400,"timestamp":"2026-10-21 21:18:09","logger":"mylogger","caller":"eval","msg":"Not all appenders support custom fields","type":"test"}
+#> {"level":400,"timestamp":"2026-12-23 22:36:16","logger":"mylogger","caller":"eval","msg":"Not all appenders support custom fields","type":"test"}
 
 # cleanup
 unlink(c(tf, tf2))
@@ -633,8 +619,8 @@ if (requireNamespace("glue")){
   get_logger("glue", reset = TRUE)
 
 }
-#> FATAL [21:18:09.716] blah fizz is set to: buzz {foo: `bar`, fizz: `buzz`}
-#> FATAL [21:18:09.748] blah fizz is set to: buzz {foo: `bar`}
+#> FATAL [22:36:16.081] blah fizz is set to: buzz {foo: `bar`, fizz: `buzz`}
+#> FATAL [22:36:16.109] blah fizz is set to: buzz {foo: `bar`}
 #> <Logger> [info] glue
 #> 
 #> inherited appenders:
@@ -662,21 +648,7 @@ lg$config(list(
 
 lg$config(NULL)  # resets logger to unconfigured state
 
-# Via a declarative config (see ?config for the full format)
-cfg <- "
-loggers:
-  test:
-    threshold: error
-    propagate: false
-    appenders:
-      console:
-        class: AppenderConsole
-        threshold: info
-"
-
-lgr$config(cfg)
-lg$config(NULL)
-lgr$config(NULL)
+# Use load_config() to configure all loggers with a config file, see ?config
 
 ## ------------------------------------------------
 ## Method `Logger$list_log()`
@@ -684,6 +656,7 @@ lgr$config(NULL)
 
 lg <- get_logger("test")
 lg$list_log(list(level = 400, msg = "example"))
+#> INFO  [22:36:16.117] example
 
 ## ------------------------------------------------
 ## Method `Logger$add_appender()`
@@ -707,5 +680,5 @@ lg$config(NULL)  # reset config
 ## ------------------------------------------------
 
 lgr$info(stop("this produces a warning instead of an error"))
-#> Warning: [2026-10-21 21:18:09.763] root ~ error in `lgr$info(stop("this produces a warning instead of an error"))`: this produces a warning instead of an error
+#> Warning: [2026-12-23 22:36:16.130] root ~ error in `lgr$info(stop("this produces a warning instead of an error"))`: this produces a warning instead of an error
 ```

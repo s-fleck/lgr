@@ -3,6 +3,16 @@
 For details please refer to
 [`vignette("lgr", package = "lgr")`](https://s-fleck.github.io/lgr/articles/lgr.md).
 
+## Configuration
+
+When lgr is loaded, the root logger logs to the console. To use a config
+file (see [config](https://s-fleck.github.io/lgr/reference/config.md)),
+call
+[`lgr::load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+once at the start of a script. Packages should never do that. The option
+`lgr.default_config` and the environment variable `LGR_DEFAULT_CONFIG`
+have no effect without that call.
+
 ## Options
 
 You can also set these options in your `.Rprofile` to make them
@@ -28,19 +38,22 @@ from R).
 
   `character` or `integer` scalar. The minimum [log
   level](https://s-fleck.github.io/lgr/reference/get_log_levels.md) that
-  should be processed by the root logger. Defaults to `400` (`"info"`),
-  or to the value of the environment variable `LGR_DEFAULT_THRESHOLD` if
-  it is set. This option overrides the threshold specified in
-  `lgr.default_config` if both are set.
+  should be processed by the root logger in scripts that use lgr without
+  a config, unless they set a threshold themselves. Defaults to the
+  value of the environment variable `LGR_DEFAULT_THRESHOLD` if it is
+  set, or else to `400` (`"info"`). This has no effect on configs. To
+  change the level of a config from outside, use
+  `threshold: ${LOG_LEVEL:-info}` in the config.
 
 - `lgr.default_config`:
 
-  Default declarative configuration applied to the root logger on
-  package load: a path to a YAML/JSON file, a `character` scalar
-  containing YAML/JSON, or a `list`. See
+  The config that
+  [`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  applies if it is called without arguments: a path to a YAML/JSON file,
+  a `character` scalar containing YAML/JSON, or a `list`. See
   [config](https://s-fleck.github.io/lgr/reference/config.md) for
-  details. Defaults to the value of the environment variable
-  `LGR_DEFAULT_CONFIG` if it is set.
+  details. If this is not set, the environment variable
+  `LGR_DEFAULT_CONFIG` is used.
 
 - `lgr.suspend_logging`:
 

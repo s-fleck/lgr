@@ -44,6 +44,7 @@
 <url><loc>https://s-fleck.github.io/lgr/reference/is_filter.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/label_levels.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/lgr-package.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/reference/load_config.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/logger_index.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/logger_tree.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/pad_right.html</loc></url>
@@ -51,7 +52,6 @@
 <url><loc>https://s-fleck.github.io/lgr/reference/print.LogEvent.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/print.Logger.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/print.logger_tree.html</loc></url>
-<url><loc>https://s-fleck.github.io/lgr/reference/read_config.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/read_json_lines.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/simple_logging.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/standardize_threshold.html</loc></url>

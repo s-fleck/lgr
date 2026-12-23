@@ -17,7 +17,7 @@ read_json_lines(file, ...)
 - ...:
 
   passed on to
-  [`jsonlite::stream_in()`](https://jeroen.r-universe.dev/jsonlite/reference/stream_in.html)
+  [`jsonlite::stream_in()`](https://rdrr.io/pkg/jsonlite/man/stream_in.html)
 
 ## Value
 

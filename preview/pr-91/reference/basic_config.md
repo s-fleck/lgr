@@ -1,7 +1,9 @@
 # Basic Setup for the Logging System
 
 A quick and easy way to configure the root logger. This is less powerful
-then using `lgr$config()` or `lgr$set_*()` (see
+then using
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+or `lgr$set_*()` (see
 [Logger](https://s-fleck.github.io/lgr/reference/Logger.md)), but
 reduces the most common configurations to a single line of code.
 
@@ -12,7 +14,7 @@ basic_config(
   file = NULL,
   fmt = "%L [%t] %m",
   timestamp_fmt = "%Y-%m-%d %H:%M:%OS3",
-  threshold = "info",
+  threshold = NULL,
   appenders = NULL,
   console = if (is.null(appenders)) "all" else FALSE,
   console_fmt = "%L [%t] %m %f",
@@ -49,7 +51,9 @@ basic_config(
 
   `character` or `integer` scalar. The minimum [log
   level](https://s-fleck.github.io/lgr/reference/get_log_levels.md) that
-  should be processed by the root logger.
+  should be processed by the root logger. If `NULL`, the option
+  `lgr.default_threshold` is used, which defaults to `"info"` (see
+  [lgr-package](https://s-fleck.github.io/lgr/reference/lgr-package.md)).
 
 - appenders:
 
@@ -94,7 +98,7 @@ basic_config(file = tempfile())
 #> <LoggerRoot> [info] root
 #> 
 #> appenders:
-#>   file   : <AppenderFile>    [all] -> /tmp/Rtmpjm7bkl/file198a7032f250
+#>   file   : <AppenderFile>    [all] -> /tmp/Rtmp2ewK0i/file19af6d7a281b
 #>   console: <AppenderConsole> [all] -> console
 unlink(lgr$appenders$file$file)  # cleanup
 
@@ -103,7 +107,7 @@ basic_config(file = tempfile(fileext = "jsonl"))
 #> <LoggerRoot> [info] root
 #> 
 #> appenders:
-#>   file   : <AppenderFile>    [all] -> /tmp/Rtmpjm7bkl/file198a4ff5a7c8jsonl
+#>   file   : <AppenderFile>    [all] -> /tmp/Rtmp2ewK0i/file19af5207affejsonl
 #>   console: <AppenderConsole> [all] -> console
 unlink(lgr$appenders$file$file)  # cleanup
 
@@ -115,11 +119,11 @@ basic_config(threshold = "all", memory = "all", console = "info")
 #>   console: <AppenderConsole> [info] -> console
 #>   memory : <AppenderBuffer>  [ all] -> 0 child Appenders
 lgr$info("an info message")
-#> INFO  [21:18:12.325] an info message
+#> INFO  [22:36:18.844] an info message
 lgr$debug("a hidden message")
 show_log()
-#> INFO  [21:18:12] an info message
-#> DEBUG [21:18:12] a hidden message
+#> INFO  [22:36:18] an info message
+#> DEBUG [22:36:18] a hidden message
 
 # reset to default config
 basic_config()

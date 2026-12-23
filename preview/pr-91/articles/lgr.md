@@ -49,7 +49,7 @@ tf <- tempfile(fileext = ".info")
 lgr$add_appender(AppenderFile$new(tf), name = "file")
 lgr$info("You must think I am joking")
 readLines(tf)
-#> [1] "INFO  [2026-10-21 21:18:18.987] You must think I am joking"
+#> [1] "INFO  [2026-12-23 22:36:26.840] You must think I am joking"
 ```
 
 The various Appenders available in lgr are R6 classes. To instantiate an
@@ -67,8 +67,8 @@ exactly one:
 lgr$appenders$file$set_layout(LayoutFormat$new(timestamp_fmt = "%B %d %T"))
 lgr$info("No, I am quite serious")
 readLines(tf)
-#> [1] "INFO  [2026-10-21 21:18:18.987] You must think I am joking"
-#> [2] "INFO  [October 21 21:18:19] No, I am quite serious"
+#> [1] "INFO  [2026-12-23 22:36:26.840] You must think I am joking"
+#> [2] "INFO  [December 23 22:36:26] No, I am quite serious"
 
 # cleanup
 unlink(tf)
@@ -95,7 +95,7 @@ JSON is still somewhat human readable
 ``` r
 
 cat(readLines(tf))
-#> {"level":400,"timestamp":"2026-10-21 21:18:19","logger":"root","caller":"eval","msg":"We lived in Styria"}
+#> {"level":400,"timestamp":"2026-12-23 22:36:26","logger":"root","caller":"eval","msg":"We lived in Styria"}
 ```
 
 and easy for machines to parse
@@ -104,7 +104,7 @@ and easy for machines to parse
 
 read_json_lines(tf)
 #>   level           timestamp logger caller                msg
-#> 1   400 2026-10-21 21:18:19   root   eval We lived in Styria
+#> 1   400 2026-12-23 22:36:26   root   eval We lived in Styria
 ```
 
 Many Appenders provide either a `$show()` method and a `$data` active
@@ -116,13 +116,13 @@ binding convenience, and so you do not have to call
 # show is a method and takes some extra arguments, like maximum number of lines
 # to show
 lgr$appenders$json$show()
-#> {"level":400,"timestamp":"2026-10-21 21:18:19","logger":"root","caller":"eval","msg":"We lived in Styria"}
+#> {"level":400,"timestamp":"2026-12-23 22:36:26","logger":"root","caller":"eval","msg":"We lived in Styria"}
 
 # $data always returns a data.frame if available. It is an active binding
 # rather than a method, so no extra arguments are possible
 lgr$appenders$json$data
 #>   level           timestamp logger caller                msg
-#> 1   400 2026-10-21 21:18:19   root   eval We lived in Styria
+#> 1   400 2026-12-23 22:36:26   root   eval We lived in Styria
 ```
 
 Please note that under the hood, `AppenderJson` is just an
@@ -144,8 +144,8 @@ lgr$info("Styria has", poultry = c("capons", "turkeys"))
 # JSON can store most R objects quite naturally
 read_json_lines(tf)
 #>   level           timestamp logger caller                msg         poultry
-#> 1   400 2026-10-21 21:18:19   root   eval We lived in Styria            NULL
-#> 2   400 2026-10-21 21:18:19   root   eval         Styria has capons, turkeys
+#> 1   400 2026-12-23 22:36:26   root   eval We lived in Styria            NULL
+#> 2   400 2026-12-23 22:36:27   root   eval         Styria has capons, turkeys
 read_json_lines(tf)$poultry[[2]] # works because poultry is a list column
 #> [1] "capons"  "turkeys"
 ```
@@ -281,13 +281,13 @@ last event produced by a Logger is stored in its `last_event` field.
 
 lgr$info("Vampire stories are generally located in Styria")
 lgr$last_event # a summary output of the event
-#> INFO  [2026-10-21 21:18:19] Vampire stories are generally located in Styria
+#> INFO  [2026-12-23 22:36:27] Vampire stories are generally located in Styria
 lgr$last_event$values # all values stored in the event as a list
 #> $level
 #> [1] 400
 #> 
 #> $timestamp
-#> [1] "2026-10-21 21:18:19 UTC"
+#> [1] "2026-12-23 22:36:27 UTC"
 #> 
 #> $logger
 #> [1] "root"
@@ -324,7 +324,7 @@ lgr$add_appender(AppenderJson$new(tf), "json")
 lgr$info("Processing track", file = "track.gpx", waypoints = 32)
 lgr$appenders$json$data
 #>   level           timestamp logger caller              msg      file waypoints
-#> 1   400 2026-10-21 21:18:19   root   eval Processing track track.gpx        32
+#> 1   400 2026-12-23 22:36:27   root   eval Processing track track.gpx        32
 ```
 
 ### Thresholds & Filters: controlling output detail
@@ -383,8 +383,8 @@ lgr$info("Another informational message")
 lgr$debug("A debug message not shown by the console appender")
 
 readLines(tf)
-#> [1] "INFO  [2026-10-21 21:18:19.586] Another informational message"                    
-#> [2] "DEBUG [2026-10-21 21:18:19.590] A debug message not shown by the console appender"
+#> [1] "INFO  [2026-12-23 22:36:27.735] Another informational message"                    
+#> [2] "DEBUG [2026-12-23 22:36:27.738] A debug message not shown by the console appender"
 
 # Remove the appender again
 lgr$remove_appender("file")
@@ -522,143 +522,173 @@ lg$config(list(
 ))
 ```
 
-### With a declarative config (YAML or JSON)
+### With a config file (YAML or JSON)
 
-lgr has a single, canonical declarative configuration format that can
-express the entire logger hierarchy: the root logger, descendant
-loggers, and reusable named `layouts`, `filters` and `appenders`. It can
-be supplied as a file path, an in-memory YAML/JSON string, or an
-equivalent `list`, and must be applied via the root logger
-(`lgr$config(...)`).
+The functions above configure a single Logger. To configure the logging
+of a whole project, describe it in one YAML or JSON file and call
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+**once at the start of your script**:
 
 ``` r
 
-lgr$config("path/to/config.yaml")
-lgr$config("path/to/config.json")
+lgr::load_config("path/to/config.yaml")
 ```
+
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+also accepts a YAML/JSON string or an equivalent `list`:
 
 ``` r
 
 cfg <- "
-loggers:
-  root:
-    threshold: info
-    appenders:
-      console:
-        class: AppenderConsole
-  mypkg:
-    propagate: false
-"
-lgr$config(cfg)
-lgr$config(NULL)  # reset
-```
-
-For production setups, define reusable named
-`layouts`/`filters`/`appenders` and reference them by name from one or
-more loggers (similar to Python `logging.config` or NLog-style configs):
-
-``` r
-
-lgr$config(
-  "version: 1
-disable_existing_loggers: true
 layouts:
   text:
     class: LayoutFormat
     fmt: '%L [%t] %c - %m'
+
 appenders:
   console:
     class: AppenderConsole
     threshold: info
     layout: text
+
 loggers:
   root:
     threshold: info
     appenders: [console]
-  mypkg:
-    propagate: false
+  noisypkg:
+    threshold: off
 "
-)
+load_config(cfg)
+lgr$info("hello")
+get_logger("noisypkg")$fatal("this is not logged")
 ```
+
+lgr expects one complete config per deployment. **What is not in the
+config does not exist:** all loggers that are not listed, including the
+root logger, are reset, and so are the settings that a listed logger
+does not specify. The result does not depend on what was configured
+before. If a config attaches no appenders to any logger, lgr warns that
+nothing will be logged.
+
+Packages should never call
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md);
+how to log is up to the user of a package.
+
+#### Default config
+
+Without arguments,
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+applies the config given by the option `lgr.default_config`, or else by
+the environment variable `LGR_DEFAULT_CONFIG`. If neither is set, it
+calls
+[`basic_config()`](https://s-fleck.github.io/lgr/reference/basic_config.md).
+The same script can therefore use a config file in production, and log
+to the console on a development machine:
+
+``` r
+
+lgr::load_config()
+```
+
+`LGR_DEFAULT_CONFIG` has no effect without this call. Just loading lgr
+does not apply the default config.
+
+There is also a default *threshold*, given by the option
+`lgr.default_threshold` or the environment variable
+`LGR_DEFAULT_THRESHOLD`. It is meant for changing the level of scripts
+that use lgr without a config, and has no effect on configs. To change
+the level of a config from outside, use `threshold: ${LOG_LEVEL:-info}`
+in the config.
 
 #### Format reference
 
-- `version`: optional, defaults to `1` (the only supported value).
-- `disable_existing_loggers`: optional `TRUE`/`FALSE`, defaults to
-  `FALSE`. If `TRUE`, every pre-existing non-root logger not named under
-  `loggers` is reset to its default state before the config is applied.
-  A reset logger gets `propagate: true` and no appenders of its own, so
-  it inherits its ancestors’ output – resetting a logger that was
-  deliberately muted (e.g. `propagate: false` with no appenders) can
-  make it *more* verbose, not less.
-- `layouts`, `filters`, `appenders`: optional named mappings from a
-  user-chosen component name to a component definition — a mapping with
-  a `class` key (e.g. `class: AppenderConsole`, optionally namespaced as
-  `lgrExtra::AppenderSyslog`) plus the remaining keys as constructor
-  arguments. Named components can be referenced by name wherever an
-  appender/layout/filter is expected; a reference is resolved once and
-  the resulting object is shared across every logger that references it.
-  Appenders and filters can also be defined inline instead of by
-  reference, and the two styles can be mixed in the same list.
-- `loggers`: a mapping from logger name (`root`, or `/`-separated names
-  such as `app/db` for descendants) to a logger definition with `class`
-  (`Logger` or `LoggerGlue`, defaults to `Logger`), `threshold`,
-  `appenders`, `filters`, `propagate`, and `exception_handler`.
+All keys are optional.
 
-A logger’s `exception_handler`, and any filter entry, accept a small
-tagged union: a bare-string **name reference** (or `{ ref: name }`)
-resolved by lookup; an inline **`{ code: "<R source>" }`** form, the
-only form that evaluates config-supplied R source; and, for filters
-only, a **`{ class: FilterClass, ... }`** spec or a bare-string
-reference to a named `filters` component.
+- `version`: must be `1`, which is also the default.
+- `layouts`, `filters`, `appenders`: mappings from a name of your choice
+  to a component definition. That is a mapping with a `class`, such as
+  `AppenderConsole`; the other keys are the arguments of its
+  constructor. Use `pkg::Class` for classes from other packages, for
+  example `lgrExtra::AppenderDynatrace`.
+- `loggers`: a mapping from logger name (`root`, or names such as
+  `app/db`) to a logger definition with any of the keys `threshold`,
+  `appenders`, `filters`, `propagate` and `exception_handler`.
+
+Appenders, filters and layouts can be referenced by name or defined
+inline where they are used. All references to a named component share
+the same object.
+
+Use `threshold: off` to silence a logger. To disable a component, set
+`enabled: false`; it is then not created, and references to it are
+dropped.
+
+Functions, for example filters, are given by name with
+`{ ref: "pkg::name" }`. If the config is a `list`, it can also contain
+the functions themselves:
 
 ``` r
 
-cfg <- list(
-  filters = list(
-    only_warnings = list(class = "FilterForceLevel", level = "warn")
-  ),
+load_config(list(
   loggers = list(
     root = list(
-      threshold = "all",
-      filters = "only_warnings",             # named-component reference
-      exception_handler = "default_exception_handler"  # name reference
+      appenders = list(class = "AppenderConsole"),
+      filters = list(function(event) !grepl("secret", event$msg)),
+      exception_handler = list(ref = "lgr::default_exception_handler")
     )
   )
-)
-lgr$config(cfg)
-lgr$config(NULL)  # reset
+))
+lgr$info("a secret message")
+lgr$info("a public message")
 ```
 
-#### Environment variable interpolation
+Please refer to
+[`?config`](https://s-fleck.github.io/lgr/reference/config.md) for
+details.
 
-Scalar string config values may contain `${VAR}` (substituted with the
-value of environment variable `VAR`) or `${VAR:-default}` (using
-`default` when `VAR` is unset or empty). A value produced *entirely* by
-interpolation is leniently coerced (a number-like string becomes a
-number, `true`/`false` becomes a logical), so
-`threshold: ${LOG_LEVEL:-info}` and `size: ${SIZE}` behave like their
-literal equivalents. A literal `${...}` sequence can be produced with
-the escape `$${...}`. Interpolation is never applied to `code:`
-payloads.
+#### Environment variables
+
+Strings may contain `${VAR}`, or `${VAR:-default}` to use a default if
+`VAR` is unset or empty. If a value consists only of a variable, it is
+converted to a number or boolean if possible. Use `$${...}` for a
+literal `${...}`.
 
 ``` r
 
-Sys.setenv(LGR_EXAMPLE_LEVEL = "warn")
-cfg <- read_config(list(loggers = list(root = list(threshold = "${LGR_EXAMPLE_LEVEL:-info}"))))
-cfg$loggers$root$threshold
-#> [1] "warn"
-Sys.unsetenv("LGR_EXAMPLE_LEVEL")
+cfg <- "
+appenders:
+  console:
+    class: AppenderConsole
+  metrics:
+    class: AppenderFile
+    enabled: ${METRICS_ENABLED:-false}
+    file: ${METRICS_FILE}
+
+loggers:
+  root:
+    threshold: ${LOG_LEVEL:-info}
+    appenders: [console, metrics]
+"
+
+Sys.setenv(LOG_LEVEL = "warn")
+load_config(cfg)
+lgr
+#> <LoggerRoot> [warn] root
+#> 
+#> appenders:
+#>   console: <AppenderConsole> [all] -> console
+Sys.unsetenv("LOG_LEVEL")
 ```
+
+`METRICS_FILE` does not have to be set in this example, because the
+appender is disabled.
 
 #### Validation
 
-Every config is fully parsed, interpolated, and validated *before* any
-change is made to the logger hierarchy — an invalid config never leaves
-loggers half-configured. Validation errors identify the exact location
-of the problem with a dotted/indexed path and, for likely typos, a
-“did-you-mean” suggestion. Use \[read_config()\]/\[validate_config()\]
-to check a config (e.g. in CI) without applying it:
+A config is checked before any logger is modified, so an invalid config
+never leaves loggers half-configured. Errors name the file and the
+location of the problem. Use
+[`validate_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+to check a config without applying it, for example in a CI pipeline:
 
 ``` r
 
@@ -671,64 +701,36 @@ validate_config(list(
 #>   - [loggers.root.appenders] Unknown appender reference 'consle'. Did you mean 'console'?
 ```
 
-lgr also ships a [JSON Schema](https://json-schema.org/) describing the
-config format (see
-[`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md))
-for editor autocompletion and inline validation.
+lgr also ships a [JSON Schema](https://json-schema.org/) for
+autocompletion and validation in editors, see
+[`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md).
 
-#### Safety: `allow_code`
+#### Security
 
-Loading a declarative config **never evaluates config-supplied R source
-by default**. The only form that does so is the inline `code:` form (see
-above); in the default “safe” mode it is rejected with an error naming
-the offending key:
+Configs are trusted input, like R scripts. They can create objects of
+any class from any installed package and refer to any function, and
+layouts such as `LayoutGlue` evaluate R code. Do not load configs from
+sources that you would not run a script from.
 
-``` r
+#### Migrating from older config formats
 
-lgr$config(list(loggers = list(root = list(
-  exception_handler = list(code = "function(e) NULL")
-))))
-#> Error:
-#> ! Invalid lgr config (1 issue(s)):
-#>   - [loggers.root.exception_handler] 'loggers.root.exception_handler' uses inline R code (`code:`), which is disabled by default for safety. Pass `allow_code = TRUE` to allow it.
-```
+Versions of lgr before 0.6.0 had an experimental config system with
+different formats.
 
-Pass `allow_code = TRUE` to
-[`config()`](https://s-fleck.github.io/lgr/reference/config.md)/[`read_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)/[`validate_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)
-to opt in. Do this only for configs you trust — `allow_code = TRUE` lets
-a config file run arbitrary R code, and `class:`-based component
-instantiation already runs the constructor code of any installed package
-(including extension packages via `pkg::ClassName`) regardless of
-`allow_code`.
-
-``` r
-
-lgr$config(
-  list(loggers = list(root = list(
-    exception_handler = list(code = "function(e) NULL")
-  ))),
-  allow_code = TRUE
-)
-lgr$config(NULL)  # reset
-```
-
-#### Migrating from the legacy `Logger:`/`logging_config` formats
-
-Older lgr versions supported two separate, undocumented config dialects:
-a `Logger:`-prefixed single-logger shorthand, and a hidden multi-logger
-`logging_config` dialect using implicit `ClassName:` keys
-(e.g. `appenders: { AppenderConsole: { threshold: info } }`). Both are
-replaced by the single schema described above. To migrate:
-
-- Drop the top-level `Logger:` key; put your settings directly under a
-  `loggers: { root: { ... } }` (or a named logger) mapping instead.
-- Replace implicit `ClassName:` keys with an explicit `class:` key, e.g.
+- Replace the top-level key `Logger:` with `loggers: { root: { ... } }`.
+- Replace implicit class names with the key `class`:
   `AppenderConsole: { threshold: info }` becomes
   `{ class: AppenderConsole, threshold: info }`.
-- A plain `list` of already-constructed objects passed directly to
-  `Logger$config()`
-  (e.g. `lg$config(list(appenders = list(AppenderConsole$new())))`)
-  continues to work unchanged for a single logger.
+- Call
+  [`lgr::load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  at the start of scripts that rely on `LGR_DEFAULT_CONFIG` or
+  `lgr.default_config`.
+- `$config()` only accepts `NULL` or a list of settings for a single
+  logger, such as `lg$config(list(appenders = AppenderConsole$new()))`.
+  Use
+  [`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  for everything else, e.g. `load_config("config.yaml")` instead of
+  `lgr$config("config.yaml")`.
 
 ## Examples
 
@@ -811,9 +813,9 @@ read_json_lines(tf)
 ```
 
     #>   level           timestamp logger caller             msg  field numbers  use
-    #> 1   400 2026-10-21 21:18:20   test   eval JSON naturally  custom    NULL <NA>
-    #> 2   400 2026-10-21 21:18:20   test   eval supports custom   <NA> 1, 2, 3 <NA>
-    #> 3   400 2026-10-21 21:18:20   test   eval      log fields   <NA>    NULL JSON
+    #> 1   400 2026-12-23 22:36:28   test   eval JSON naturally  custom    NULL <NA>
+    #> 2   400 2026-12-23 22:36:28   test   eval supports custom   <NA> 1, 2, 3 <NA>
+    #> 3   400 2026-12-23 22:36:28   test   eval      log fields   <NA>    NULL JSON
 
 JSON is also human readable, though this vignette does not transport
 that fact very well because of the lack of horizontal space.
@@ -825,9 +827,9 @@ lg$appenders$json$show()
 cat(readLines(tf), sep = "\n")
 ```
 
-    #> {"level":400,"timestamp":"2026-10-21 21:18:20","logger":"test","caller":"eval","msg":"JSON naturally ","field":"custom"}
-    #> {"level":400,"timestamp":"2026-10-21 21:18:20","logger":"test","caller":"eval","msg":"supports custom","numbers":[1,2,3]}
-    #> {"level":400,"timestamp":"2026-10-21 21:18:20","logger":"test","caller":"eval","msg":"log fields","use":"JSON"}
+    #> {"level":400,"timestamp":"2026-12-23 22:36:28","logger":"test","caller":"eval","msg":"JSON naturally ","field":"custom"}
+    #> {"level":400,"timestamp":"2026-12-23 22:36:28","logger":"test","caller":"eval","msg":"supports custom","numbers":[1,2,3]}
+    #> {"level":400,"timestamp":"2026-12-23 22:36:28","logger":"test","caller":"eval","msg":"log fields","use":"JSON"}
 
 ``` r
 
@@ -860,17 +862,17 @@ for (i in 1:100) lg$info(paste(LETTERS, sep = "-"))
 # display info on the backups of tf
 lg$appenders$rotating$backups
 #>                                     path             name sfx ext  size isdir
-#> 1 /tmp/RtmpzFHPQP/file1dc85b48af24.1.log file1dc85b48af24   1 log 10608 FALSE
-#> 2 /tmp/RtmpzFHPQP/file1dc85b48af24.2.log file1dc85b48af24   2 log 10608 FALSE
-#> 3 /tmp/RtmpzFHPQP/file1dc85b48af24.3.log file1dc85b48af24   3 log 10608 FALSE
-#> 4 /tmp/RtmpzFHPQP/file1dc85b48af24.4.log file1dc85b48af24   4 log 10608 FALSE
-#> 5 /tmp/RtmpzFHPQP/file1dc85b48af24.5.log file1dc85b48af24   5 log 10608 FALSE
+#> 1 /tmp/RtmpBhuSMu/file1de83e511616.1.log file1de83e511616   1 log 10608 FALSE
+#> 2 /tmp/RtmpBhuSMu/file1de83e511616.2.log file1de83e511616   2 log 10608 FALSE
+#> 3 /tmp/RtmpBhuSMu/file1de83e511616.3.log file1de83e511616   3 log 10608 FALSE
+#> 4 /tmp/RtmpBhuSMu/file1de83e511616.4.log file1de83e511616   4 log 10608 FALSE
+#> 5 /tmp/RtmpBhuSMu/file1de83e511616.5.log file1de83e511616   5 log 10608 FALSE
 #>   mode               mtime               ctime               atime  uid  gid
-#> 1  644 2026-10-21 21:18:20 2026-10-21 21:18:20 2026-10-21 21:18:20 1001 1001
-#> 2  644 2026-10-21 21:18:20 2026-10-21 21:18:20 2026-10-21 21:18:20 1001 1001
-#> 3  644 2026-10-21 21:18:20 2026-10-21 21:18:20 2026-10-21 21:18:20 1001 1001
-#> 4  644 2026-10-21 21:18:20 2026-10-21 21:18:20 2026-10-21 21:18:20 1001 1001
-#> 5  644 2026-10-21 21:18:20 2026-10-21 21:18:20 2026-10-21 21:18:20 1001 1001
+#> 1  644 2026-12-23 22:36:29 2026-12-23 22:36:29 2026-12-23 22:36:29 1001 1001
+#> 2  644 2026-12-23 22:36:29 2026-12-23 22:36:29 2026-12-23 22:36:29 1001 1001
+#> 3  644 2026-12-23 22:36:29 2026-12-23 22:36:29 2026-12-23 22:36:29 1001 1001
+#> 4  644 2026-12-23 22:36:29 2026-12-23 22:36:29 2026-12-23 22:36:29 1001 1001
+#> 5  644 2026-12-23 22:36:29 2026-12-23 22:36:29 2026-12-23 22:36:29 1001 1001
 #>    uname grname index
 #> 1 runner runner     1
 #> 2 runner runner     2
@@ -913,7 +915,10 @@ print(lg)
 #> <Logger> [info] mypackage
 #> 
 #> appenders:
-#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpzFHPQP/file1dc87db37469
+#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpBhuSMu/file1de87081bd2f
+#> 
+#> inherited appenders:
+#>   console: <AppenderConsole> [all] -> console
 ```
 
 This tells us that `lg` logs all events of at least level `info`. It
@@ -947,7 +952,7 @@ print(lg)
 #> <Logger> [info] mypackage
 #> 
 #> appenders:
-#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpzFHPQP/file1dc87db37469
+#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpBhuSMu/file1de87081bd2f
 ```
 
 Consequently, `lg` no longer outputs log messages to he console

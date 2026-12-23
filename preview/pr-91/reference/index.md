@@ -48,9 +48,9 @@ Declarative logger configuration from YAML/JSON
 
 - [`config`](https://s-fleck.github.io/lgr/reference/config.md) :
   Declarative Logger Configuration
-- [`read_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)
-  [`validate_config()`](https://s-fleck.github.io/lgr/reference/read_config.md)
-  : Read and validate an lgr configuration
+- [`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  [`validate_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  : Load or validate a logging config
 - [`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md)
   : Location of the shipped lgr configuration JSON Schema
 

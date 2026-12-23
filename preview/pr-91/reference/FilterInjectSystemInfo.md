@@ -6,10 +6,10 @@ but automatically computes and injects a bundle of standard runtime
 metadata once, at construction time: `hostName` and `rVersion` are
 always included; `containerId` is included only when running inside a
 Docker container; `scriptFile` is included only when the currently
-running script's path can be determined (via RStudio,
-`Rscript`/`R --file`, or
-[`source()`](https://rdrr.io/r/base/source.html)). Any field that cannot
-be determined is omitted entirely, never set to `NA` or an empty string.
+running script's path can be determined (via `Rscript`/`R --file`,
+[`source()`](https://rdrr.io/r/base/source.html), or else the active
+document in RStudio). Any field that cannot be determined is omitted
+entirely, never set to `NA` or an empty string.
 
 Pass additional named values via `...`/`.list` exactly as with
 [FilterInject](https://s-fleck.github.io/lgr/reference/FilterInject.md)
@@ -23,6 +23,11 @@ are intentionally *not* part of the computed bundle – inject them the
 same way as any other custom value, typically via environment variable
 interpolation in a declarative config (e.g.
 `releaseId: "${RELEASE_ID:-}"`).
+
+Filters of a Logger only apply to events that were logged with that
+Logger, not to events that it receives from its descendants. To inject
+the metadata into the events of all loggers, attach this filter to the
+Appenders of the root logger.
 
 ## Super classes
 
@@ -79,6 +84,6 @@ The objects of this class are cloneable with this method.
 lg <- get_logger("test")
 lg$add_filter(FilterInjectSystemInfo$new(), "systemInfo")
 lg$info("an event with hostName/rVersion/... attached")
-#> INFO  [21:18:07.855] an event with hostName/rVersion/... attached {scriptFile: `/home/runner/work/_temp/03ef929f-c091-45da-aa15-6a6e0e6fe946`, rVersion: `R version 4.6.1 (2026-06-24)`, hostName: `runnervmxehtw`}
+#> INFO  [22:36:14.086] an event with hostName/rVersion/... attached {scriptFile: `/home/runner/work/_temp/fd168b2e-f717-40f9-b47b-aa1630ca10cd`, rVersion: `R version 4.6.2 (2026-10-29)`, hostName: `runnervmee2he`}
 lg$config(NULL)  # reset config
 ```
