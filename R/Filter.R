@@ -170,8 +170,8 @@ FilterForceLevel <- R6::R6Class(
 #' bundle of standard runtime metadata once, at construction time: `hostName`
 #' and `rVersion` are always included; `containerId` is included only when
 #' running inside a Docker container; `scriptFile` is included only when the
-#' currently running script's path can be determined (via RStudio,
-#' `Rscript`/`R --file`, or `source()`). Any field that cannot be determined is
+#' currently running script's path can be determined (via `Rscript`/`R --file`,
+#' `source()`, or else the active document in RStudio). Any field that cannot be determined is
 #' omitted entirely, never set to `NA` or an empty string.
 #'
 #' Pass additional named values via `...`/`.list` exactly as with

@@ -16,7 +16,9 @@
 #' name (`root` for the root logger, `/`-separated names such as `app/db` for
 #' descendants) to a logger definition supporting `class` (`"Logger"` or
 #' `"LoggerGlue"`), `threshold`, `appenders`, `filters`, `propagate` and
-#' `exception_handler`. `layouts`/`filters`/`appenders` are mappings from a
+#' `exception_handler`. If `class` is not given, an existing logger keeps its
+#' class; giving a different class replaces the logger, which invalidates
+#' existing references to it. `layouts`/`filters`/`appenders` are mappings from a
 #' user-chosen component name to a component definition: a mapping with a
 #' `class` key (e.g. `class: AppenderConsole`, optionally namespaced as
 #' `pkg::ClassName`) plus the remaining keys as constructor arguments.
@@ -38,7 +40,11 @@
 #' [EventFilter]) or a bare-string reference to a named `filters` component.
 #' Outside of these explicit `{ ref: ... }`/`{ code: ... }` forms, a plain
 #' `character` scalar in an ordinary argument position is always a literal
-#' string, never an implicit function reference.
+#' string, never an implicit function reference. Conversely, a mapping whose
+#' *only* key is `ref` or `code` is always a function. To rename just a single
+#' field to `code` with `transform_event_names`, add a second entry that changes
+#' nothing: `{ code: eventCode, msg: msg }`. Configs supplied as an \R `list`
+#' may also contain actual functions.
 #'
 #' @section `enabled`:
 #' Component definitions under `layouts`/`filters`/`appenders`, and logger
@@ -63,10 +69,10 @@
 #' `propagate: true`, the default exception handler) rather than left as they
 #' were before the config was applied. This makes re-applying the same
 #' declarative config (or switching between config files) reproducible and
-#' independent of whatever state a Logger happened to be in beforehand. Note
-#' that this differs from the plain (non-declarative) `list` form accepted by
-#' [Logger$config()][Logger], which only touches the elements it is given and
-#' leaves everything else untouched.
+#' independent of whatever state a Logger happened to be in beforehand. The
+#' same applies to the plain (non-declarative) `list` form accepted by
+#' [Logger$config()][Logger]. Use the setters, such as `$set_threshold()` or
+#' `$add_appender()`, to change individual settings.
 #'
 #' @section `disable_existing_loggers`:
 #' If `TRUE`, every pre-existing non-root logger *not* named under `loggers`
@@ -89,15 +95,25 @@
 #' `VAR` is unset or empty). A literal `${...}` can be produced with the
 #' escape `$${...}`. A value produced *entirely* by interpolation is
 #' leniently coerced (number-like to `numeric`, `true`/`false` to `logical`),
-#' so `size: ${SIZE}` behaves like a literal `size: 1048576`. Interpolation
-#' happens before validation and is never applied to `code:` payloads.
+#' so `size: ${SIZE}` behaves like a literal `size: 1048576`. Number-like values
+#' that would be changed by the conversion (e.g. `0012` or `2026.10`) stay
+#' `character`. Interpolation happens before validation and is never applied to
+#' `code:` payloads, nor to `${...}` inside of substituted values.
 #'
 #' @section Safety:
 #' Loading a config never evaluates config-supplied R source by default.
-#' Only the `code:` form does so, and it is rejected during validation
-#' unless the caller passes `allow_code = TRUE`. All other forms (name/`ref`
-#' references, `class` specs, named-component references) are data, not
-#' source, and are always available.
+#' Only the `code:` form and [LayoutGlue] (whose `fmt` may contain arbitrary
+#' \R expressions) do so, and both are rejected unless the caller passes
+#' `allow_code = TRUE`. All other forms (name/`ref` references, `class` specs,
+#' named-component references) are data, not source, and are always available.
+#'
+#' @section Default config:
+#' The option `lgr.default_config` (or the environment variable
+#' `LGR_DEFAULT_CONFIG`) is applied while lgr is being loaded. At that point,
+#' packages that depend on lgr (e.g. \pkg{lgrExtra}) cannot be loaded yet, so a
+#' default config cannot use classes from them. Apply such configs with
+#' `lgr$config()` after loading lgr instead. If the default config cannot be
+#' applied, lgr warns and falls back to [basic_config()].
 #'
 #' @section Environment-layered configs:
 #' lgr's config format itself is deliberately *not* environment-aware -- it
@@ -143,8 +159,8 @@ NULL
 #' @param x a `character` scalar (a file path, or a YAML/JSON string), or a
 #'   `list` following the config format described in [config].
 #' @param allow_code `TRUE` or `FALSE`. Whether to permit the inline `code:`
-#'   form for `exception_handler` and filter entries, which evaluates
-#'   config-supplied R source. Defaults to `FALSE` (safe mode).
+#'   form and [LayoutGlue], which evaluate config-supplied R source. Defaults
+#'   to `FALSE` (safe mode).
 #'
 #' @return an object of class `lgr_config` (a validated, interpolated
 #'   nested `list`), invisibly usable with [Logger$config()][Logger].
@@ -214,11 +230,20 @@ read_config_source <- function(x) {
     class_fmt(x)
   )
 
-  if (!grepl("\n", x) && file.exists(x)) {
+  if (grepl("\n", x) || looks_like_json(x)) {
+    return(parse_config_text(x))
+  }
+
+  if (file.exists(x)) {
     return(parse_config_file(x))
   }
 
-  parse_config_text(x)
+  # a single line is only YAML if it parses to a mapping (e.g. `version: 1`),
+  # otherwise it is most likely a mistyped path
+  assert_namespace("yaml")
+  res <- tryCatch(yaml::read_yaml(text = x), error = function(e) NULL)
+  assert(is.list(res), "The config file '", x, "' does not exist.")
+  res
 }
 
 
@@ -229,7 +254,7 @@ parse_config_file <- function(file) {
 
   if (identical(ext, "json")) {
     if (requireNamespace("jsonlite", quietly = TRUE)) {
-      return(jsonlite::fromJSON(file, simplifyVector = FALSE))
+      return(simplify_json_arrays(jsonlite::fromJSON(file, simplifyVector = FALSE)))
     }
     assert_namespace("yaml")
     return(yaml::read_yaml(file))
@@ -249,7 +274,7 @@ parse_config_file <- function(file) {
 parse_config_text <- function(text) {
   if (looks_like_json(text)) {
     if (requireNamespace("jsonlite", quietly = TRUE)) {
-      return(jsonlite::fromJSON(text, simplifyVector = FALSE))
+      return(simplify_json_arrays(jsonlite::fromJSON(text, simplifyVector = FALSE)))
     }
     assert_namespace("yaml")
     return(yaml::read_yaml(text = text))
@@ -257,6 +282,25 @@ parse_config_text <- function(text) {
 
   assert_namespace("yaml")
   yaml::read_yaml(text = text)
+}
+
+
+
+
+# turn arrays of same-typed scalars into atomic vectors, like the YAML parser
+simplify_json_arrays <- function(x) {
+  if (!is.list(x)) {
+    return(x)
+  }
+
+  if (length(x) && is.null(names(x))) {
+    is_type <- function(pred) all(vapply(x, function(e) pred(e) && length(e) == 1L, logical(1)))
+    if (is_type(is.character) || is_type(is.numeric) || is_type(is.logical)) {
+      return(unlist(x))
+    }
+  }
+
+  lapply(x, simplify_json_arrays)
 }
 
 
@@ -281,18 +325,20 @@ is_full_config_list <- function(x) {
 
 INTERP_VAR_RE <- "\\$\\{([A-Za-z_][A-Za-z0-9_]*)(:-([^}]*))?\\}"
 INTERP_FULL_RE <- paste0("^", INTERP_VAR_RE, "$")
-INTERP_ESCAPE_RE <- "\\$(\\$\\{[^}]*\\})"
+INTERP_ESCAPE_RE <- "\\$\\$\\{[^}]*\\}"
 
 
 interpolate_config <- function(x, in_code = FALSE) {
-  if (in_code) {
+  # the result of `read_config()` is already interpolated
+  if (in_code || inherits(x, "lgr_config")) {
     return(x)
   }
 
   if (is.list(x)) {
     nms <- names(x) %||% rep("", length(x))
     for (i in seq_along(x)) {
-      x[[i]] <- interpolate_config(x[[i]], in_code = identical(nms[[i]], "code"))
+      # `x[[i]] <- NULL` would delete the element
+      x[i] <- list(interpolate_config(x[[i]], in_code = identical(nms[[i]], "code")))
     }
     return(x)
   }
@@ -320,58 +366,41 @@ interpolate_config <- function(x, in_code = FALSE) {
 
 
 interpolate_string <- function(s) {
-  # protect escaped `$${...}` sequences from substitution
-  escaped <- character(0)
-  protect <- function(m) {
-    literal <- substring(m, 2) # drop the leading escaping "$"
-    escaped[[length(escaped) + 1]] <<- literal
-    sprintf("ESCAPEDDOLLAR%dESCAPEDDOLLAR", length(escaped))
+  # all matches are substituted in a single pass, so that `${...}` inside of a
+  # substituted value is never interpreted
+  m <- gregexpr(paste0(INTERP_ESCAPE_RE, "|", INTERP_VAR_RE), s, perl = TRUE)
+  tokens <- regmatches(s, m)[[1]]
+  if (!length(tokens)) {
+    return(s)
   }
 
-  s2 <- s
-  repeat {
-    m <- regmatches(s2, regexpr(INTERP_ESCAPE_RE, s2, perl = TRUE))
-    if (!length(m) || !nzchar(m)) break
-    s2 <- sub(INTERP_ESCAPE_RE, protect(m), s2, perl = TRUE)
+  is_single_var <- grepl(INTERP_FULL_RE, s, perl = TRUE)
+  regmatches(s, m) <- list(vapply(tokens, interpolate_token, character(1)))
+
+  if (is_single_var) coerce_interpolated(s) else s
+}
+
+
+
+
+interpolate_token <- function(token) {
+  if (startsWith(token, "$$")) {
+    return(substring(token, 2))
   }
 
-  full_match <- grepl(INTERP_FULL_RE, s2, perl = TRUE)
-
-  s3 <- s2
-  repeat {
-    m <- regmatches(s3, regexpr(INTERP_VAR_RE, s3, perl = TRUE))
-    if (!length(m) || !nzchar(m)) break
-
-    parts <- regmatches(m, regexec(INTERP_VAR_RE, m, perl = TRUE))[[1]]
-    var <- parts[[2]]
-    has_default <- nzchar(parts[[3]])
-    default <- parts[[4]]
-
-    val <- Sys.getenv(var, unset = NA_character_)
-    if (is.na(val) || !nzchar(val)) {
-      if (has_default) {
-        val <- default
-      } else {
-        stop(ConfigInterpolationError(sprintf(
-          "Environment variable '%s' is not set and no default was given.",
-          var
-        )))
-      }
-    }
-
-    s3 <- sub(INTERP_VAR_RE, gsub("\\\\", "\\\\\\\\", val, perl = TRUE), s3, perl = TRUE)
+  parts <- regmatches(token, regexec(INTERP_VAR_RE, token, perl = TRUE))[[1]]
+  val <- Sys.getenv(parts[[2]], unset = "")
+  if (nzchar(val)) {
+    return(val)
   }
 
-  # restore escaped literals
-  for (i in seq_along(escaped)) {
-    s3 <- sub(sprintf("ESCAPEDDOLLAR%dESCAPEDDOLLAR", i), escaped[[i]], s3, fixed = TRUE)
+  if (!nzchar(parts[[3]])) {
+    stop(ConfigInterpolationError(sprintf(
+      "Environment variable '%s' is not set and no default was given.",
+      parts[[2]]
+    )))
   }
-
-  if (full_match && !length(escaped)) {
-    return(coerce_interpolated(s3))
-  }
-
-  s3
+  parts[[4]]
 }
 
 
@@ -379,7 +408,11 @@ interpolate_string <- function(s) {
 
 coerce_interpolated <- function(x) {
   if (grepl("^-?[0-9]+(\\.[0-9]+)?$", x)) {
-    return(as.numeric(x))
+    num <- as.numeric(x)
+    # keep values such as "0012" or "2026.10" that a number cannot represent
+    if (identical(format(num, digits = 15, scientific = FALSE), x)) {
+      return(num)
+    }
   }
   if (tolower(x) %in% c("true", "false")) {
     return(toupper(x) == "TRUE")
@@ -480,12 +513,16 @@ validate_component_def <- function(def, path, defs, allow_code, errs, is_filter_
     errs$add(paste0(path, ".class"), "`class` must be a character scalar.")
   }
 
+  if (!allow_code && is_scalar_character(def[["class"]]) && grepl("^(lgr:::?)?LayoutGlue$", def[["class"]])) {
+    errs$add(path, LAYOUT_GLUE_GATE_MSG)
+  }
+
   if (!is.null(def[["enabled"]]) && !is_scalar_bool(def[["enabled"]])) {
     errs$add(paste0(path, ".enabled"), "Expected a boolean (true/false).")
   }
 
   if (!is.null(def[["layout"]])) {
-    validate_layout_field(def[["layout"]], paste0(path, ".layout"), defs, errs)
+    validate_layout_field(def[["layout"]], paste0(path, ".layout"), defs, allow_code, errs)
   }
   if (!is.null(def[["filters"]])) {
     validate_filters_field(def[["filters"]], paste0(path, ".filters"), defs, allow_code, errs)
@@ -518,17 +555,21 @@ is_function_value_spec <- function(x) {
 CONFIG_COMPONENT_STRUCTURAL_KEYS <- c("class", "layout", "filters", "appenders", "enabled")
 
 
+LAYOUT_GLUE_GATE_MSG <- paste(
+  "`LayoutGlue` evaluates R code contained in its `fmt`, which is disabled by",
+  "default for safety. Pass `allow_code = TRUE` to allow it."
+)
 
 
-validate_layout_field <- function(x, path, defs, errs) {
+
+
+validate_layout_field <- function(x, path, defs, allow_code, errs) {
   if (is_scalar_character(x)) {
     if (!x %in% names(defs$layouts)) {
       errs$add(path, sprintf("Unknown layout reference '%s'.", x), did_you_mean(x, names(defs$layouts)))
     }
   } else if (is.list(x) && !is.null(x[["class"]])) {
-    if (!is_scalar_character(x[["class"]])) {
-      errs$add(paste0(path, ".class"), "`class` must be a character scalar.")
-    }
+    validate_component_def(x, path, defs, allow_code, errs)
   } else {
     errs$add(path, "`layout` must be a name reference or an inline definition with `class`.")
   }
@@ -578,6 +619,10 @@ validate_filters_field <- function(x, path, defs, allow_code, errs) {
 
 
 validate_function_value <- function(x, path, defs, allow_code, errs, is_filter_context) {
+  if (is.function(x)) {
+    return(invisible())
+  }
+
   if (is.list(x)) {
     if (!is.null(x[["class"]])) {
       if (!is_filter_context) {
@@ -626,6 +671,11 @@ validate_function_value <- function(x, path, defs, allow_code, errs, is_filter_c
 
 
 validate_logger_def <- function(def, path, defs, allow_code, errs, is_root = FALSE) {
+  if (is.null(def)) {
+    # an empty YAML key; equivalent to a definition without any settings
+    return(invisible())
+  }
+
   if (!is.list(def)) {
     errs$add(path, "A logger definition must be a mapping.")
     return(invisible())
@@ -849,9 +899,13 @@ resolve_config <- function(parsed, allow_code = FALSE) {
   for (nm in names(loggers_cfg)) {
     ldef <- loggers_cfg[[nm]] %||% list()
 
+    if (identical(ldef[["class"]], "LoggerGlue")) {
+      assert_namespace("glue")
+    }
+
     logger_plans[[nm]] <- list(
       enabled = !identical(ldef[["enabled"]], FALSE),
-      class = ldef[["class"]] %||% "Logger",
+      class = ldef[["class"]],
       threshold = if (!is.null(ldef[["threshold"]])) standardize_threshold(ldef[["threshold"]]) else NULL,
       appenders = if (!is.null(ldef[["appenders"]])) {
         resolve_appenders_field(ldef[["appenders"]], defs, allow_code, resolvers)
@@ -918,8 +972,11 @@ new_config_resolvers <- function(defs, allow_code) {
 instantiate_component <- function(def, defs, allow_code, resolvers) {
   ctor <- get0_R6Class(def[["class"]])
   assert(!is.null(ctor), "Could not resolve R6 constructor '", def[["class"]], "'.")
+  assert(allow_code || !is_layout_glue(ctor), LAYOUT_GLUE_GATE_MSG)
 
   args <- def[setdiff(names(def), c("class", "enabled"))]
+  # an empty `layout:`/`filters:`/`appenders:` key is the same as none
+  args <- args[!(names(args) %in% c("layout", "filters", "appenders") & vapply(args, is.null, logical(1)))]
 
   if (!is.null(args[["layout"]])) {
     args[["layout"]] <- resolve_layout_field(args[["layout"]], defs, allow_code, resolvers)
@@ -931,13 +988,27 @@ instantiate_component <- function(def, defs, allow_code, resolvers) {
     args[["appenders"]] <- resolve_appenders_field(args[["appenders"]], defs, allow_code, resolvers)
   }
 
-  for (nm in setdiff(names(args), c("layout", "filters", "appenders"))) {
+  for (nm in setdiff(names(args), CONFIG_COMPONENT_STRUCTURAL_KEYS)) {
     if (is_function_value_spec(args[[nm]])) {
       args[[nm]] <- resolve_function_value(args[[nm]], defs, allow_code, resolvers, is_filter_context = FALSE)
     }
   }
 
   do.call(ctor$new, args)
+}
+
+
+
+
+# is `ctor` the generator of LayoutGlue or of one of its subclasses?
+is_layout_glue <- function(ctor) {
+  while (!is.null(ctor)) {
+    if (identical(ctor$classname, "LayoutGlue")) {
+      return(TRUE)
+    }
+    ctor <- ctor$get_inherit()
+  }
+  FALSE
 }
 
 
@@ -964,8 +1035,23 @@ resolve_appenders_field <- function(x, defs, allow_code, resolvers) {
       instantiate_component(e, defs, allow_code, resolvers)
     }
   })
-  names(res) <- vapply(entries, function(e) if (is_scalar_character(e)) e else "", character(1))
-  res[!vapply(res, is.null, logical(1))]
+  names(res) <- config_entry_names(entries)
+  res <- res[!vapply(res, is.null, logical(1))]
+
+  for (e in res) {
+    assert(inherits(e, "Appender"), "`appenders` must be Appenders, not ", class_fmt(e))
+  }
+  res
+}
+
+
+
+
+# entries are named after their key in a mapping, or the component they reference
+config_entry_names <- function(entries) {
+  keys <- names(entries) %||% rep("", length(entries))
+  refs <- vapply(entries, function(e) if (is_scalar_character(e)) e else "", character(1))
+  ifelse(nzchar(keys), keys, refs)
 }
 
 
@@ -976,7 +1062,12 @@ resolve_filters_field <- function(x, defs, allow_code, resolvers) {
   res <- lapply(entries, function(e) {
     resolve_function_value(e, defs, allow_code, resolvers, is_filter_context = TRUE)
   })
-  res[!vapply(res, is.null, logical(1))]
+  nms <- config_entry_names(entries)
+  if (any(nzchar(nms))) {
+    names(res) <- nms
+  }
+  # also checks the filters, so that invalid ones fail before anything is applied
+  standardize_filters_list(res[!vapply(res, is.null, logical(1))])
 }
 
 
@@ -1034,9 +1125,7 @@ get0_R6Class <- function(x) {
     assert(length(parts) == 2L, "Invalid namespaced constructor: '", x, "'")
     pkg <- parts[[1]]
     cls <- parts[[2]]
-    if (!requireNamespace(pkg, quietly = TRUE)) {
-      stop("Package '", pkg, "' is required for constructor '", x, "'")
-    }
+    load_config_namespace(pkg, paste0("constructor '", x, "'"))
     res <- get0(cls, envir = asNamespace(pkg), inherits = FALSE)
 
     if (R6::is.R6Class(res)) {
@@ -1063,6 +1152,21 @@ get0_R6Class <- function(x) {
 
 
 
+load_config_namespace <- function(pkg, what) {
+  tryCatch(
+    loadNamespace(pkg),
+    error = function(e) {
+      stop(
+        "Package '", pkg, "' is required for ", what, " but could not be loaded: ",
+        conditionMessage(e), call. = FALSE
+      )
+    }
+  )
+}
+
+
+
+
 get0_function <- function(x) {
   assert(is_scalar_character(x))
 
@@ -1071,9 +1175,7 @@ get0_function <- function(x) {
     assert(length(parts) == 2L, "Invalid namespaced function reference: '", x, "'")
     pkg <- parts[[1]]
     nm <- parts[[2]]
-    if (!requireNamespace(pkg, quietly = TRUE)) {
-      stop("Package '", pkg, "' is required for function reference '", x, "'")
-    }
+    load_config_namespace(pkg, paste0("function reference '", x, "'"))
     res <- get0(nm, envir = asNamespace(pkg), inherits = FALSE)
     if (is.function(res)) {
       return(res)
@@ -1118,16 +1220,22 @@ apply_config <- function(resolved) {
       next
     }
 
-    want_glue <- identical(plan$class, "LoggerGlue")
+    lg <- get_logger(nm)
 
-    if (identical(nm, "root")) {
-      lg <- get_logger("root")
-    } else {
-      cur <- get_logger(nm)
-      if (want_glue != inherits(cur, "LoggerGlue")) {
-        lg <- get_logger(nm, class = if (want_glue) LoggerGlue else Logger, reset = TRUE)
+    if (!identical(nm, "root")) {
+      if (is.null(plan$class)) {
+        # keep the class of existing loggers, because replacing a logger
+        # invalidates references to it. `get_logger_glue()` may still upgrade
+        # loggers that only exist because of a config.
+        if (is_virgin_Logger(lg)) {
+          lg$.__enclos_env__$private$.class_undecided <- TRUE
+        }
       } else {
-        lg <- cur
+        want_glue <- identical(plan$class, "LoggerGlue")
+        if (want_glue != inherits(lg, "LoggerGlue")) {
+          lg <- get_logger(nm, class = if (want_glue) LoggerGlue else Logger, reset = TRUE)
+        }
+        lg$.__enclos_env__$private$.class_undecided <- FALSE
       }
     }
 

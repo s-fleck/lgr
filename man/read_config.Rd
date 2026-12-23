@@ -14,8 +14,8 @@ validate_config(x, allow_code = FALSE)
 \code{list} following the config format described in \link{config}.}
 
 \item{allow_code}{\code{TRUE} or \code{FALSE}. Whether to permit the inline \verb{code:}
-form for \code{exception_handler} and filter entries, which evaluates
-config-supplied R source. Defaults to \code{FALSE} (safe mode).}
+form and \link{LayoutGlue}, which evaluate config-supplied R source. Defaults
+to \code{FALSE} (safe mode).}
 }
 \value{
 an object of class \code{lgr_config} (a validated, interpolated

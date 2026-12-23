@@ -134,24 +134,32 @@ NULL
     )
 
     # config
-    default_config <- getOption("lgr.default_config")
-
-    if (is.null(default_config)){
-      basic_config()
-
-    } else {
-      tryCatch(
-        lgr$config(default_config),
-        error = function(e) {
-          warning(
-            "The option 'lgr.default_config' is set to an invalid config: ",
-            e$message, call. = FALSE
-          )
-        }
-      )
-    }
+    apply_default_config()
 
   lgr$set_threshold(getOption("lgr.default_threshold", 400L))
+}
+
+
+
+
+apply_default_config <- function(){
+  default_config <- getOption("lgr.default_config")
+
+  if (is.null(default_config)){
+    basic_config()
+
+  } else {
+    tryCatch(
+      lgr$config(default_config),
+      error = function(e) {
+        warning(
+          "The option 'lgr.default_config' is set to an invalid config, ",
+          "falling back to `basic_config()`: ", e$message, call. = FALSE
+        )
+        basic_config()
+      }
+    )
+  }
 }
 
 

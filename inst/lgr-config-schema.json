@@ -12,7 +12,7 @@
     },
     "disable_existing_loggers": {
       "description": "If true, resets every pre-existing non-root logger not named under `loggers` to its default state before applying this config. Defaults to false. Note that a reset logger gets `propagate: true` and no appenders of its own, so it inherits its ancestors' output -- resetting a logger that was deliberately muted can make it more verbose, not less.",
-      "type": "boolean"
+      "allOf": [{ "$ref": "#/definitions/boolean" }]
     },
     "layouts": {
       "description": "Named, reusable Layout definitions.",
@@ -36,6 +36,13 @@
     }
   },
   "definitions": {
+    "boolean": {
+      "description": "A boolean, or an environment variable reference such as `${VAR:-false}`.",
+      "anyOf": [
+        { "type": "boolean" },
+        { "type": "string", "pattern": "^\\$\\{[A-Za-z_][A-Za-z0-9_]*(:-[^}]*)?\\}$" }
+      ]
+    },
     "componentDef": {
       "description": "An R6 component definition: `class` selects the constructor (optionally `pkg::ClassName`); all other keys are passed as constructor arguments. Any argument may itself be a function-valued spec (`{ ref: <name> }` or `{ code: \"<R source>\" }`, see `functionRef`/`functionCode`), not just `layout`/`filters`/`appenders`/`exception_handler`.",
       "type": "object",
@@ -46,7 +53,7 @@
           "description": "R6 class name to instantiate, e.g. 'AppenderConsole' or 'pkg::ClassName'."
         },
         "enabled": {
-          "type": "boolean",
+          "allOf": [{ "$ref": "#/definitions/boolean" }],
           "description": "Defaults to true. When false, this component is not instantiated: a name reference to it elsewhere is silently dropped rather than treated as an error."
         },
         "layout": { "$ref": "#/definitions/layoutRef" },
@@ -62,7 +69,7 @@
       ]
     },
     "appendersField": {
-      "description": "One or more appenders: a name reference, an inline component definition, or a list mixing both.",
+      "description": "One or more appenders: a name reference, an inline component definition, or a list or named mapping of these.",
       "oneOf": [
         { "type": "string" },
         { "$ref": "#/definitions/componentDef" },
@@ -74,16 +81,37 @@
               { "$ref": "#/definitions/componentDef" }
             ]
           }
+        },
+        {
+          "type": "object",
+          "not": { "required": ["class"] },
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string" },
+              { "$ref": "#/definitions/componentDef" }
+            ]
+          }
         }
       ]
     },
     "filtersField": {
-      "description": "One or more filters: a name reference into `filters`, a function-valued spec, or a list mixing both.",
+      "description": "One or more filters: a name reference into `filters`, a function-valued spec, or a list or named mapping of these.",
       "oneOf": [
         { "$ref": "#/definitions/filterEntry" },
         {
           "type": "array",
           "items": { "$ref": "#/definitions/filterEntry" }
+        },
+        {
+          "type": "object",
+          "not": {
+            "anyOf": [
+              { "required": ["class"] },
+              { "required": ["ref"] },
+              { "required": ["code"] }
+            ]
+          },
+          "additionalProperties": { "$ref": "#/definitions/filterEntry" }
         }
       ]
     },
@@ -125,10 +153,10 @@
         "class": {
           "type": "string",
           "enum": ["Logger", "LoggerGlue"],
-          "description": "Logger subclass to instantiate. Defaults to 'Logger'. The root logger cannot be a 'LoggerGlue'."
+          "description": "Logger subclass to instantiate. If not given, existing loggers keep their class and new ones are a 'Logger'. The root logger cannot be a 'LoggerGlue'."
         },
         "enabled": {
-          "type": "boolean",
+          "allOf": [{ "$ref": "#/definitions/boolean" }],
           "description": "Defaults to true. When false, this logger is fully reset to its default/unconfigured state (as if it had never been configured), regardless of any prior state."
         },
         "threshold": {
@@ -138,7 +166,7 @@
         "appenders": { "$ref": "#/definitions/appendersField" },
         "filters": { "$ref": "#/definitions/filtersField" },
         "propagate": {
-          "type": "boolean",
+          "allOf": [{ "$ref": "#/definitions/boolean" }],
           "description": "Whether this logger passes events on to the appenders of its ancestors."
         },
         "exception_handler": {

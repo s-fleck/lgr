@@ -213,3 +213,11 @@ test_that("use_skill: overwrite = TRUE replaces an existing destination", {
   expect_true(res)
   expect_false(identical(readLines("SKILL.md"), "custom edits"))
 })
+
+
+test_that("use_skill: a new dot directory is not mistaken for a file", {
+  withr::local_dir(withr::local_tempdir())
+
+  suppressMessages(use_skill(path = ".claude"))
+  expect_true(file.exists(".claude/SKILL.md"))
+})

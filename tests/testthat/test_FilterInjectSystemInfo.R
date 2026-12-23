@@ -50,6 +50,37 @@ test_that("scriptFile detection degrades gracefully when rstudioapi reports unav
 })
 
 
+test_that("source() detection copes with function objects on the call stack", {
+  # do.call() with a function object is how the config loader calls constructors
+  expect_no_error(do.call(function() get_current_scriptfile_source(), list()))
+})
+
+
+test_that("source() detection finds the sourced file", {
+  path <- withr::local_tempfile(fileext = ".R")
+  writeLines("res <- get_current_scriptfile_source()", path)
+
+  # the path is passed as a variable, not as a literal
+  env <- new.env(parent = environment(get_current_scriptfile_source))
+  source(path, local = env)
+  expect_identical(env$res, normalizePath(path))
+
+  env$res <- NULL
+  base::source(path, local = env)
+  expect_identical(env$res, normalizePath(path))
+
+  # relative path with chdir = TRUE
+  env$res <- NULL
+  withr::local_dir(dirname(dirname(path)))
+  source(
+    file.path(basename(dirname(path)), basename(path)),
+    local = env,
+    chdir = TRUE
+  )
+  expect_identical(env$res, normalizePath(path))
+})
+
+
 test_that("FilterInjectSystemInfo actually injects values into log events", {
   lg <- get_logger("test/system_info")
   lg$set_propagate(FALSE)
@@ -82,4 +113,19 @@ test_that("FilterInjectSystemInfo is usable from a declarative config with no lo
   expect_true(nzchar(lgr$filters[[1]]$values[["hostName"]]))
 
   lgr$config(NULL)
+})
+
+
+test_that("the active RStudio document is only used as last resort", {
+  local_mocked_bindings(
+    get_current_scriptfile_r = function() NULL,
+    get_current_scriptfile_rscript = function() NULL,
+    get_current_scriptfile_source = function() "sourced.R",
+    get_current_scriptfile_rstudio = function() "open.R",
+    .package = "lgr"
+  )
+  expect_identical(get_current_scriptfile(), "sourced.R")
+
+  local_mocked_bindings(get_current_scriptfile_source = function() NULL, .package = "lgr")
+  expect_identical(get_current_scriptfile(), "open.R")
 })

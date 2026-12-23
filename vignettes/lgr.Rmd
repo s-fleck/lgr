@@ -578,13 +578,13 @@ loggers:
   and the two styles can be mixed in the same list.
 * `loggers`: a mapping from logger name (`root`, or `/`-separated names such
   as `app/db` for descendants) to a logger definition with `class` (`Logger`
-  or `LoggerGlue`, defaults to `Logger`), `threshold`, `appenders`,
-  `filters`, `propagate`, and `exception_handler`.
+  or `LoggerGlue`; if omitted, an existing logger keeps its class),
+  `threshold`, `appenders`, `filters`, `propagate`, and `exception_handler`.
 
 A logger's `exception_handler`, and any filter entry, accept a small tagged
 union: a bare-string **name reference** (or `{ ref: name }`) resolved by
-lookup; an inline **`{ code: "<R source>" }`** form, the only form that
-evaluates config-supplied R source; and, for filters only, a **`{ class:
+lookup; an inline **`{ code: "<R source>" }`** form, which evaluates
+config-supplied R source; and, for filters only, a **`{ class:
 FilterClass, ... }`** spec or a bare-string reference to a named `filters`
 component.
 
@@ -612,7 +612,8 @@ of environment variable `VAR`) or `${VAR:-default}` (using `default` when
 `VAR` is unset or empty). A value produced *entirely* by interpolation is
 leniently coerced (a number-like string becomes a number, `true`/`false`
 becomes a logical), so `threshold: ${LOG_LEVEL:-info}` and `size: ${SIZE}`
-behave like their literal equivalents. A literal `${...}` sequence can be
+behave like their literal equivalents. Values that would be changed by the
+conversion, such as `0012` or `2026.10`, stay text. A literal `${...}` sequence can be
 produced with the escape `$${...}`. Interpolation is never applied to
 `code:` payloads.
 
@@ -646,9 +647,9 @@ inline validation.
 ### Safety: `allow_code`
 
 Loading a declarative config **never evaluates config-supplied R source by
-default**. The only form that does so is the inline `code:` form (see
-above); in the default "safe" mode it is rejected with an error naming the
-offending key:
+default**. Only the inline `code:` form (see above) and `LayoutGlue`, whose
+`fmt` may contain R expressions, do so. In the default "safe" mode both are
+rejected with an error naming the offending key:
 
 ```{r error = TRUE}
 lgr$config(list(loggers = list(root = list(

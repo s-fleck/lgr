@@ -452,7 +452,8 @@ Logger <- R6::R6Class(
     #' * `NULL` (to reset the logger config to the default/unconfigured state);
     #' * a plain `list` of already-constructed values with any or all of the
     #'   elements `appenders`, `threshold`, `filters`, `propagate`,
-    #'   `exception_handler` (applicable to any Logger); or
+    #'   `exception_handler` (applicable to any Logger). Elements that are not
+    #'   given are reset to their defaults; or
     #' * a declarative config: the path to a YAML/JSON config file, a
     #'   `character` scalar containing YAML/JSON, or a `list` following the
     #'   schema described in [config] (must be applied via the root logger,
@@ -472,6 +473,7 @@ Logger <- R6::R6Class(
         # overrides to reject `NULL` (root always re-applies its own default
         # threshold right after resetting, see `LoggerRoot$config()`)
         private[[".threshold"]] <- NULL
+        private[[".class_undecided"]] <- FALSE
         self$set_appenders(list())
         self$set_propagate(TRUE)
         self$set_filters(list())
@@ -482,11 +484,22 @@ Logger <- R6::R6Class(
       if (is.list(cfg) && !is_full_config_list(cfg)) {
         known <- c("threshold", "appenders", "filters", "propagate", "exception_handler")
         assert(
+          !length(cfg) || !is.null(names(cfg)),
+          "All elements of `cfg` must be named"
+        )
+        assert(
           all(names(cfg) %in% known),
           "Unknown element(s) in `cfg`: ",
           paste(setdiff(names(cfg), known), collapse = ", ")
         )
 
+        # fail before the logger is changed
+        if (!is.null(cfg$threshold)) standardize_threshold(cfg$threshold)
+        standardize_appenders_list(cfg$appenders)
+        standardize_filters_list(cfg$filters)
+        assert(is.null(cfg$exception_handler) || is.function(cfg$exception_handler))
+
+        self$config(NULL)
         if ("threshold" %in% names(cfg)) self$set_threshold(cfg$threshold)
         if ("appenders" %in% names(cfg)) self$set_appenders(cfg$appenders)
         if ("propagate" %in% names(cfg)) self$set_propagate(cfg$propagate)
@@ -780,6 +793,8 @@ Logger <- R6::R6Class(
       invisible()
     },
 
+    # TRUE if the Logger was set up by a config that did not specify a class
+    .class_undecided = FALSE,
     .propagate = NULL,
     .exception_handler = NULL,
     .name = NULL,

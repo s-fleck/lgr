@@ -11,7 +11,7 @@ version: 1
 layouts:
   json:
     class: LayoutJson
-    transform_event: { ref: "lgr::default_exception_handler" } # illustrative only
+    timestamp_fmt: { ref: "base::as.numeric" } # seconds since 1970-01-01
 
 filters:
   systemInfo:
@@ -26,7 +26,7 @@ appenders:
   metrics:
     class: AppenderFile
     enabled: "${METRICS_ENABLED:-false}"
-    file: logs/metrics.jsonl
+    file: logs/metrics.jsonl # the directory must exist
     layout: json
 
 loggers:

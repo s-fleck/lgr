@@ -446,7 +446,8 @@ declarative configuration format.
 \item \code{NULL} (to reset the logger config to the default/unconfigured state);
 \item a plain \code{list} of already-constructed values with any or all of the
 elements \code{appenders}, \code{threshold}, \code{filters}, \code{propagate},
-\code{exception_handler} (applicable to any Logger); or
+\code{exception_handler} (applicable to any Logger). Elements that are not
+given are reset to their defaults; or
 \item a declarative config: the path to a YAML/JSON config file, a
 \code{character} scalar containing YAML/JSON, or a \code{list} following the
 schema described in \link{config} (must be applied via the root logger,

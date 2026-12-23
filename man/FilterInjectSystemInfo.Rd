@@ -8,8 +8,8 @@ Like \link{FilterInject}, but automatically computes and injects a
 bundle of standard runtime metadata once, at construction time: \code{hostName}
 and \code{rVersion} are always included; \code{containerId} is included only when
 running inside a Docker container; \code{scriptFile} is included only when the
-currently running script's path can be determined (via RStudio,
-\code{Rscript}/\code{R --file}, or \code{source()}). Any field that cannot be determined is
+currently running script's path can be determined (via \code{Rscript}/\code{R --file},
+\code{source()}, or else the active document in RStudio). Any field that cannot be determined is
 omitted entirely, never set to \code{NA} or an empty string.
 
 Pass additional named values via \code{...}/\code{.list} exactly as with

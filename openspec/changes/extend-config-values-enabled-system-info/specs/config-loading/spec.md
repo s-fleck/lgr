@@ -38,6 +38,49 @@ mapping form opts an argument into function resolution.
 - **THEN** the resolved appender SHALL receive the literal string, not the
   function
 
+### Requirement: LayoutGlue requires code evaluation
+
+`LayoutGlue` and its subclasses evaluate R expressions contained in their `fmt`
+argument. Config loading SHALL therefore reject them unless `allow_code = TRUE`,
+exactly like the `code:` form.
+
+#### Scenario: LayoutGlue rejected in safe mode
+
+- **WHEN** a config defines a layout with `class: LayoutGlue` and is loaded
+  without `allow_code`
+- **THEN** loading SHALL fail with an error naming the layout and the
+  `allow_code = TRUE` opt-in, and no logger SHALL be modified
+
+### Requirement: Logger class is preserved when omitted
+
+When a logger definition has no `class`, an existing logger SHALL keep its class
+and existing references to it SHALL remain valid. A logger that was only set up
+by such a definition SHALL be upgraded by `get_logger_glue()` to a `LoggerGlue`
+with the same settings.
+
+#### Scenario: Existing LoggerGlue is not replaced
+
+- **WHEN** `mypkg` is a `LoggerGlue` and a config sets only its `threshold`
+- **THEN** `mypkg` SHALL still be the same `LoggerGlue` object, with the new
+  threshold
+
+#### Scenario: Config applied before the logger is created
+
+- **WHEN** a config without `class` configures `mypkg`, and
+  `get_logger_glue("mypkg")` is called afterwards
+- **THEN** it SHALL return a `LoggerGlue` with the configured settings
+
+### Requirement: Default config fallback
+
+When the config given by the `lgr.default_config` option cannot be applied while
+lgr is loaded, lgr SHALL warn and SHALL fall back to `basic_config()`.
+
+#### Scenario: Invalid default config
+
+- **WHEN** `LGR_DEFAULT_CONFIG` points to an existing but invalid config file
+- **THEN** loading lgr SHALL give a warning and the root logger SHALL have a
+  console appender
+
 ### Requirement: Component and logger enable/disable toggle
 
 Component definitions under `layouts`/`filters`/`appenders`, and logger definitions under `loggers`, SHALL accept an optional `enabled` key (a

@@ -107,6 +107,8 @@ get_logger_glue <- function(
 ){
   if (is_virgin_Logger(name)){
     res <- get_logger(name = name, class = LoggerGlue, reset = TRUE)
+  } else if (isTRUE(get_logger(name)$.__enclos_env__$private$.class_undecided)) {
+    res <- upgrade_to_logger_glue(name)
   } else {
     res <- get_logger(name = name)
   }
@@ -122,6 +124,26 @@ get_logger_glue <- function(
   )
 
   res
+}
+
+
+
+
+# replace a Logger with a LoggerGlue that has the same settings
+upgrade_to_logger_glue <- function(
+  name
+){
+  assert_namespace("glue")
+  old <- get_logger(name)
+  cfg <- list(
+    threshold = old$.__enclos_env__$private$.threshold,
+    appenders = old$appenders,
+    filters = old$filters,
+    propagate = old$propagate,
+    exception_handler = old$exception_handler
+  )
+  old$set_appenders(list())
+  get_logger(name, class = LoggerGlue, reset = TRUE)$config(cfg)
 }
 
 

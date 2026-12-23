@@ -45,6 +45,9 @@ adding or removing YAML blocks; a disabled logger is fully reset to its
 default/unconfigured state, keeping re-application idempotent regardless of
 prior state
 
+- **Config:** Require `allow_code = TRUE` for `LayoutGlue`, because its `fmt` can
+contain arbitrary R code
+
 ## Fixed
 
 - **Docs:** Remove the `agent-docs/` folder, which R CMD check flagged as a

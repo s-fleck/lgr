@@ -10,16 +10,17 @@ is_in_docker_container <- function() {
 
 
 get_current_scriptfile <- function() {
-  res <- get_current_scriptfile_rstudio()
-  if (!is.null(res)) return(res)
-
   res <- get_current_scriptfile_r()
   if (!is.null(res)) return(res)
 
   res <- get_current_scriptfile_rscript()
   if (!is.null(res)) return(res)
 
-  get_current_scriptfile_source()
+  res <- get_current_scriptfile_source()
+  if (!is.null(res)) return(res)
+
+  # last resort: the open document is not necessarily the running script
+  get_current_scriptfile_rstudio()
 }
 
 
@@ -96,11 +97,20 @@ get_current_scriptfile_rscript <- function() {
 
 
 get_current_scriptfile_source <- function() {
-  calls <- sys.calls()
-
-  for (call in calls) {
-    if (identical(as.character(call[[1]]), "source")) {
-      return(normalizePath(call[[2]]))
+  # Inspect the frames rather than the calls: a call may hold a function object
+  # instead of a name (`do.call()`), and its arguments are unevaluated.
+  for (i in seq_len(sys.nframe())) {
+    if (identical(sys.function(i), base::source)) {
+      # `source()` stores the path it was given in `ofile`
+      path <- sys.frame(i)[["ofile"]]
+      if (is.character(path) && !is_blank(path)) {
+        # with `chdir = TRUE`, a relative path refers to the previous directory
+        owd <- sys.frame(i)[["owd"]]
+        if (!is.null(owd) && !grepl("^(/|~|\\\\|[A-Za-z]:)", path)) {
+          path <- file.path(owd, path)
+        }
+        return(normalizePath(path, mustWork = FALSE))
+      }
     }
   }
 

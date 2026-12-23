@@ -9,3 +9,4 @@ docs/
 /doc/
 /Meta/
 logs/**
+.claude/settings.local.json

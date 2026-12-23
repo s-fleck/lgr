@@ -224,8 +224,8 @@ skill_root <- function(){
 #' directory from a not-yet-created file, since neither exists on disk yet
 #' in the common case. Instead: an existing directory is always treated as
 #' a directory; otherwise a `path` with a file extension is treated as the
-#' literal destination file, and a `path` without one is treated as a
-#' directory to create.
+#' literal destination file, and a `path` without one (including dot
+#' directories such as `.claude`) is treated as a directory to create.
 #'
 #' @param path `character` scalar as passed to `use_skill()`
 #'
@@ -236,7 +236,7 @@ resolve_skill_path <- function(
 ){
   if (dir.exists(path)){
     file.path(path, "SKILL.md")
-  } else if (nzchar(tools::file_ext(path))){
+  } else if (nzchar(tools::file_ext(sub("^[.]+", "", basename(path))))){
     path
   } else {
     file.path(path, "SKILL.md")

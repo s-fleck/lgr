@@ -20,7 +20,9 @@ A config document is a mapping with an optional \code{version} (defaults to
 name (\code{root} for the root logger, \code{/}-separated names such as \code{app/db} for
 descendants) to a logger definition supporting \code{class} (\code{"Logger"} or
 \code{"LoggerGlue"}), \code{threshold}, \code{appenders}, \code{filters}, \code{propagate} and
-\code{exception_handler}. \code{layouts}/\code{filters}/\code{appenders} are mappings from a
+\code{exception_handler}. If \code{class} is not given, an existing logger keeps its
+class; giving a different class replaces the logger, which invalidates
+existing references to it. \code{layouts}/\code{filters}/\code{appenders} are mappings from a
 user-chosen component name to a component definition: a mapping with a
 \code{class} key (e.g. \code{class: AppenderConsole}, optionally namespaced as
 \code{pkg::ClassName}) plus the remaining keys as constructor arguments.
@@ -42,7 +44,11 @@ only, a \verb{\{ class: <FilterClass>, ... \}} spec (constructing an R6
 \link{EventFilter}) or a bare-string reference to a named \code{filters} component.
 Outside of these explicit \code{{ ref: ... }}/\code{{ code: ... }} forms, a plain
 \code{character} scalar in an ordinary argument position is always a literal
-string, never an implicit function reference.
+string, never an implicit function reference. Conversely, a mapping whose
+\emph{only} key is \code{ref} or \code{code} is always a function. To rename just a single
+field to \code{code} with \code{transform_event_names}, add a second entry that changes
+nothing: \verb{\{ code: eventCode, msg: msg \}}. Configs supplied as an \R \code{list}
+may also contain actual functions.
 }
 
 \section{\code{enabled}}{
@@ -71,10 +77,10 @@ their default (no threshold/inherited, no appenders, no filters,
 \code{propagate: true}, the default exception handler) rather than left as they
 were before the config was applied. This makes re-applying the same
 declarative config (or switching between config files) reproducible and
-independent of whatever state a Logger happened to be in beforehand. Note
-that this differs from the plain (non-declarative) \code{list} form accepted by
-\link[=Logger]{Logger$config()}, which only touches the elements it is given and
-leaves everything else untouched.
+independent of whatever state a Logger happened to be in beforehand. The
+same applies to the plain (non-declarative) \code{list} form accepted by
+\link[=Logger]{Logger$config()}. Use the setters, such as \verb{$set_threshold()} or
+\verb{$add_appender()}, to change individual settings.
 }
 
 \section{\code{disable_existing_loggers}}{
@@ -101,17 +107,29 @@ environment variable \code{VAR}) or \verb{$\{VAR:-default\}} (using \code{defaul
 \code{VAR} is unset or empty). A literal \verb{$\{...\}} can be produced with the
 escape \verb{$$\{...\}}. A value produced \emph{entirely} by interpolation is
 leniently coerced (number-like to \code{numeric}, \code{true}/\code{false} to \code{logical}),
-so \verb{size: $\{SIZE\}} behaves like a literal \code{size: 1048576}. Interpolation
-happens before validation and is never applied to \verb{code:} payloads.
+so \verb{size: $\{SIZE\}} behaves like a literal \code{size: 1048576}. Number-like values
+that would be changed by the conversion (e.g. \code{0012} or \code{2026.10}) stay
+\code{character}. Interpolation happens before validation and is never applied to
+\verb{code:} payloads, nor to \verb{$\{...\}} inside of substituted values.
 }
 
 \section{Safety}{
 
 Loading a config never evaluates config-supplied R source by default.
-Only the \verb{code:} form does so, and it is rejected during validation
-unless the caller passes \code{allow_code = TRUE}. All other forms (name/\code{ref}
-references, \code{class} specs, named-component references) are data, not
-source, and are always available.
+Only the \verb{code:} form and \link{LayoutGlue} (whose \code{fmt} may contain arbitrary
+\R expressions) do so, and both are rejected unless the caller passes
+\code{allow_code = TRUE}. All other forms (name/\code{ref} references, \code{class} specs,
+named-component references) are data, not source, and are always available.
+}
+
+\section{Default config}{
+
+The option \code{lgr.default_config} (or the environment variable
+\code{LGR_DEFAULT_CONFIG}) is applied while lgr is being loaded. At that point,
+packages that depend on lgr (e.g. \pkg{lgrExtra}) cannot be loaded yet, so a
+default config cannot use classes from them. Apply such configs with
+\code{lgr$config()} after loading lgr instead. If the default config cannot be
+applied, lgr warns and falls back to \code{\link[=basic_config]{basic_config()}}.
 }
 
 \section{Environment-layered configs}{

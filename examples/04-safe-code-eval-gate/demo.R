@@ -37,16 +37,11 @@ lgr$config(NULL)
 # regardless of `allow_code` (it's a live object, not source to evaluate).
 cat("\n--- live function object in a list config, allow_code default FALSE ---\n")
 my_handler <- function(e) cat("live handler:", conditionMessage(e), "\n")
-res <- try(lgr$config(list(loggers = list(root = list(
+lgr$config(list(loggers = list(root = list(
   threshold = "all",
   exception_handler = my_handler
-)))), silent = TRUE)
-if (inherits(res, "try-error")) {
-  cat("(!) KNOWN GAP: this currently errors instead of being accepted:\n")
-  cat(conditionMessage(attr(res, "condition")), "\n")
-} else {
-  cat("handler installed without allow_code:", identical(lgr$exception_handler, my_handler), "\n")  # EXPECT: TRUE
-}
+))))
+cat("handler installed without allow_code:", identical(lgr$exception_handler, my_handler), "\n")  # EXPECT: TRUE
 
 # --- cleanup -----------------------------------------------------------------
 lgr$config(NULL)
