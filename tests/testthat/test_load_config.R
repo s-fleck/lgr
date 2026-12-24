@@ -198,6 +198,38 @@ test_that("invalid thresholds are rejected", {
 })
 
 
+test_that("flush_threshold accepts off and empty values", {
+  local_clean_loggers()
+
+  for (off in c("off", "'off'", "false", "")) {
+    load_config(sprintf(
+      "appenders:
+  buf: {class: AppenderBuffer, flush_threshold: %s}
+loggers:
+  root: {appenders: buf}
+", off))
+    buf <- lgr$appenders$buf
+    expect_identical(buf$flush_threshold, if (nzchar(off)) 0L, info = off)
+
+    lgr$fatal("stays in the buffer")
+    expect_length(buf$buffer_events, 1)
+  }
+})
+
+
+test_that("invalid flush thresholds are rejected", {
+  for (x in c("on", "eror")) {
+    expect_error(
+      validate_config(sprintf(
+        "appenders: {buffer: {class: AppenderBuffer, flush_threshold: %s}}\nloggers: {}\n", x
+      )),
+      "appenders.buffer.flush_threshold.*Invalid threshold",
+      class = "ConfigValidationError"
+    )
+  }
+})
+
+
 # functions ---------------------------------------------------------------------
 
 test_that("LayoutGlue can be used like any other layout", {

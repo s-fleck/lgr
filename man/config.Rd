@@ -72,7 +72,8 @@ and \code{exception_handler}. \code{appenders} and \code{filters} accept a name,
 definition, or a list or mapping of these.
 
 Use \code{threshold: off} to silence a logger. YAML reads an unquoted \code{off} as
-\code{false}, so lgr treats \code{false} as \code{off} for every \code{threshold} in a config.
+\code{false}, so lgr treats \code{false} as \code{off} for every \code{threshold} and
+\code{flush_threshold} in a config.
 
 Whether a logger is a \link{LoggerGlue} is not part of the config, but decided by the
 code that logs. If a config is applied before a package calls
@@ -85,6 +86,10 @@ A component definition is a mapping with a \code{class}, such as \code{AppenderC
 The remaining keys are passed on as arguments to the constructor of that class.
 For classes from other packages, use \code{pkg::Class} (e.g.
 \code{lgrExtra::AppenderDynatrace}), so that the package is loaded if necessary.
+
+For appenders with a buffer, \code{flush_threshold} is the level that triggers
+flushing. Use \code{flush_threshold: off} or leave the value empty to disable flushing
+by level. If the key is left out, the default of the appender applies.
 
 Components can be defined in the sections \code{layouts}, \code{filters} and \code{appenders}
 and referenced by name, or defined inline where they are used. All references to

@@ -6,8 +6,8 @@
 file, a string or a `list`. The config describes the complete logging state:
 loggers and settings that it does not contain are reset. It supports reusable
 layouts, filters and appenders, environment variables (`${VAR:-default}`),
-functions by name (`ref:`), and disabling components with `enabled: false`. See
-`?config`
+functions by name (`ref:`), disabling components with `enabled: false`, and
+`off` for every `threshold` and `flush_threshold`. See `?config`
 
 - **Config:** Add `validate_config()` to check a config without applying it, and
 `config_schema_file()` for a JSON Schema that editors can use

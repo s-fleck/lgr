@@ -38,8 +38,9 @@ lgrExtra is a separate repository. Its `AGENTS.md` requires a branch from
   objects, not classes. They are the defaults of their appenders. To customise
   them, use `LayoutJson` with `transform_event: { ref:
   "lgrExtra::transform_event_dynatrace" }`, which already works.
-- `serialized_cols` for `LayoutPostgres`, `LayoutMySql` and `LayoutRjdbc`, which do
-  not have this argument, and `max_nchar` of `SerializerJson`, which has no effect.
+- `serialized_cols` for `LayoutPostgres`, `LayoutMySql`, `LayoutRjdbc` and
+  `LayoutRjdbcDb2`, which do not have this argument, and `max_nchar` of
+  `SerializerJson`, which has no effect.
 - Table names with a schema. A config cannot contain a `DBI::Id`; the connection
   function can set the default schema instead.
 
@@ -55,60 +56,91 @@ depends on it. The result is checked like a connection object today.
 - Credentials and drivers stay in R code.
 - A database that cannot be reached is an error of `load_config()`, and no logger
   is modified. `validate_config()` does not connect.
+- This also applies to appenders that no logger uses, because `load_config()`
+  constructs every named component. `enabled: false` prevents it. The help pages
+  mention both.
 - The setters `$set_conn()` and `$set_pool()` do not change.
 
 Alternatives: *Arguments such as `host`* need no R code, but every appender would
 need its own set. *A generic `call:` syntax in lgr* makes the format larger for
 three appenders. Both were rejected by the user in favour of functions.
 
-### The appender closes a pool that it created
+### A pool stays open by default, a connection does not
 
-`close_on_exit` of `AppenderPool` is `FALSE` by default, because a pool usually
-belongs to the caller. If `pool` is a function, nobody else has a reference to the
-pool, so the default becomes `TRUE` in that case. `AppenderDbi` already closes its
-connection by default.
+`close_on_exit` of `AppenderPool` stays `FALSE`, also if `pool` is a function. The
+function may return a pool that the application shares, such as `myapp::get_pool`,
+and closing it when a config is reloaded would break the application. For a pool
+that only the appender uses, the config sets `close_on_exit: true`.
 
-### `_layout` arguments instead of a general rule for components
+Alternative: `TRUE` as default for functions, with the documented requirement that
+they return a new pool on each call. Rejected, because this is easy to miss and
+the damage is larger than that of a pool that stays open.
 
-lgr resolves appender arguments ending in `_layout` like `layout`. This supports
-names as well as inline definitions, with the existing functions for `layout`.
+`AppenderDbi` keeps `close_on_exit = TRUE`, also if `conn` is a function. A
+connection usually belongs to one appender, and would otherwise stay open. The
+function should return a new connection on each call. If it returns a shared one,
+the config must set `close_on_exit: false`; the help page says so.
 
-Alternative: treat every mapping with a `class` key as a component. Rejected,
-because `transform_event_names: { class: logger }` works today and would break, and
-a bare name in `subject_layout` would still not be a reference. For the same reason
-the rule is limited to appenders: `FilterInject` accepts arbitrary field names.
-`instantiate_component()` therefore needs to know the type of the component, as
-`validate_component_def()` already does.
+### A format string for `subject_layout`
 
-### Column names for `serialized_cols`
+`$set_subject_layout()` also accepts a `character` scalar `x`, which is short for
+`LayoutFormat$new(fmt = x)`. The appenders for Pushbullet, Sendmail and Gmail all use
+this setter, so lgr does not need to know the argument. Anything else that is not a
+`Layout` is an error that names both accepted types.
 
-`serialized_cols: [fields]` is short for `list(fields = SerializerJson$new())`. This
+A config cannot use another layout class, other settings of `LayoutFormat` or an entry
+of the `layouts` section for the subject. This needs R code, which is acceptable for a
+single line of text. The name of a layout would be used as the text of the subject, so
+the help page says that the string is a format.
+
+Alternatives:
+
+- *lgr resolves every appender argument ending in `_layout` like `layout`.* Rejected by
+  the user: a general rule with a hidden meaning of argument names, for a single
+  argument.
+- *lgr treats every mapping with a `class` key as a component.* Rejected, because
+  `transform_event_names: { class: logger }` works today and would break.
+- *Appender classes declare their layout arguments.* Only worth it if several
+  appenders need it.
+
+### One column name for `serialized_cols`
+
+`serialized_cols: fields` is short for `list(fields = SerializerJson$new())`. This
 covers the common case without nested components in lgr. The setter rejects lists
-with elements that are not a `Serializer`, so that the plain list that is
-silently accepted today becomes an error. Other serializer settings need R code.
+that are not named or have elements that are not a `Serializer`, so that the plain
+list that is silently accepted today becomes an error. Other serializer settings
+need R code.
+
+Several names are an error. `SerializerJson` does not know the name of its column:
+it writes all atomic custom fields of the event, so every column would get the
+same content and lose its own value. A list value that has its own column is
+already written as JSON without `serialized_cols`.
+
+The JSON also contains `rawMsg`, as `SerializerJson` does today. The user decided to
+keep this.
 
 ### Mappings for named character vectors
 
-An internal helper in lgrExtra turns a named `list` of `character` values into a named
-`character` vector, for `col_types` and `syslog_levels`. YAML does not allow duplicate
+An internal helper in lgrExtra turns a named `list` into a named vector, for
+`col_types` (`character`) and `syslog_levels` (`character` or numeric lgr levels, as
+the argument already allows, e.g. `ERR: 200`). YAML does not allow duplicate
 keys, but several lgr levels can map to the same syslog level, so a value may
 have several elements: `DEBUG: [debug, trace]`.
 
 ### Tests
 
-lgr tests use small R6 classes defined in the test, so that they do not depend on
-the installed version of lgrExtra. The tests with real appenders are in lgrExtra.
+lgr tests use `AppenderBuffer`, so that they do not depend on lgrExtra. The tests
+with appenders of lgrExtra are in lgrExtra.
 They are skipped if the installed lgr does not export `load_config()`.
 
 ## Risks / Trade-offs
 
 - [Existing serializers that do not inherit from `Serializer` are rejected] → The
-  documentation already requires a `Serializer`; name the class in the error.
-- [An appender of another package has a `*_layout` argument that is not a layout] →
-  None is known in lgr or lgrExtra; document the rule in `?config`.
+  documentation already requires a `Serializer`; name the class in the error and
+  mention the change in `NEWS.md` of lgrExtra.
 - [If a constructor fails after connecting, its finalizer does not run] → The
-  driver closes the connection on garbage collection. A pool is closed explicitly
-  if the constructor fails and the pool was created by the function.
+  driver closes the connection on garbage collection. A pool returned by a function
+  is closed explicitly if the constructor fails and `close_on_exit` is `TRUE`.
 - [CloudWatch, Pushbullet, Gmail, syslog and Elasticsearch need services or
   packages that are not available locally] → Test that they can be constructed with
   mocks where possible, and report what could not be tested.

@@ -68,12 +68,20 @@
       "description": "An Appender definition.",
       "allOf": [{ "$ref": "#/definitions/componentDef" }],
       "properties": {
-        "threshold": { "$ref": "#/definitions/threshold" }
+        "threshold": { "$ref": "#/definitions/threshold" },
+        "flush_threshold": {
+          "description": "Log level that triggers flushing the buffer. 'off' or an empty value disables flushing by level. Defaults to the default of the appender.",
+          "anyOf": [
+            { "$ref": "#/definitions/threshold" },
+            { "type": "null" }
+          ]
+        }
       }
     },
     "layoutRef": {
-      "description": "A named `layouts` reference, or an inline layout component definition.",
+      "description": "A named `layouts` reference, or an inline layout component definition. An empty value is the same as none.",
       "oneOf": [
+        { "type": "null" },
         { "type": "string" },
         { "$ref": "#/definitions/componentDef" }
       ]

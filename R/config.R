@@ -60,7 +60,8 @@
 #' definition, or a list or mapping of these.
 #'
 #' Use `threshold: off` to silence a logger. YAML reads an unquoted `off` as
-#' `false`, so lgr treats `false` as `off` for every `threshold` in a config.
+#' `false`, so lgr treats `false` as `off` for every `threshold` and
+#' `flush_threshold` in a config.
 #'
 #' Whether a logger is a [LoggerGlue] is not part of the config, but decided by the
 #' code that logs. If a config is applied before a package calls
@@ -71,6 +72,10 @@
 #' The remaining keys are passed on as arguments to the constructor of that class.
 #' For classes from other packages, use `pkg::Class` (e.g.
 #' `lgrExtra::AppenderDynatrace`), so that the package is loaded if necessary.
+#'
+#' For appenders with a buffer, `flush_threshold` is the level that triggers
+#' flushing. Use `flush_threshold: off` or leave the value empty to disable flushing
+#' by level. If the key is left out, the default of the appender applies.
 #'
 #' Components can be defined in the sections `layouts`, `filters` and `appenders`
 #' and referenced by name, or defined inline where they are used. All references to
@@ -424,7 +429,7 @@ normalize_thresholds <- function(x) {
   }
 
   for (i in seq_along(x)) {
-    is_off <- identical(names(x)[i], "threshold") && isFALSE(x[[i]])
+    is_off <- isTRUE(names(x)[i] %in% c("threshold", "flush_threshold")) && isFALSE(x[[i]])
     x[i] <- list(if (is_off) "off" else normalize_thresholds(x[[i]]))
   }
   x
@@ -592,6 +597,7 @@ validate_component_def <- function(def, path, defs, errs, type) {
 
   if (identical(type, "appenders")) {
     validate_threshold(def[["threshold"]], paste0(path, ".threshold"), errs)
+    validate_threshold(def[["flush_threshold"]], paste0(path, ".flush_threshold"), errs)
   }
 
   if (!is.null(def[["layout"]])) {
