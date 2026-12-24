@@ -23,3 +23,5 @@
 ^\.claude$
 ^examples$
 ^openspec$
+^AGENTS\.md$
+^CLAUDE\.md$
