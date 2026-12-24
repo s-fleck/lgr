@@ -170,7 +170,7 @@ if (requireNamespace("yaml")) {
   lgr$info("hello")
   get_logger("noisy")$fatal("this is not logged")
 }
-#> INFO  [22:36:19.346] hello
+#> INFO  [07:50:57.510] hello
 
 # reset to default config
 get_logger("noisy")$config(NULL)

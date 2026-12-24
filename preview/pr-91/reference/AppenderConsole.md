@@ -152,7 +152,7 @@ lg$add_appender(AppenderConsole$new(
 
 # Will output the message twice because we attached two console appenders
 lg$warn("A test message")
-#> WARN  [22:36:11.435] A test message
-#> [2026-12-23 22:36:11.435] eval(): [300] A test message
+#> WARN  [07:50:49.729] A test message
+#> [2026-12-24 07:50:49.729] eval(): [300] A test message
 lg$config(NULL) # reset config
 ```

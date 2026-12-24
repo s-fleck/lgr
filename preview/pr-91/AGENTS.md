@@ -1,0 +1,59 @@
+# Agent instructions for lgr
+
+## Change workflow: one change, one PR, squash merge
+
+`master` is PR-only. Never commit on it or push to it, not even for
+small changes. The only exception is when the owner explicitly asks for
+it.
+
+1.  **Branch** from an up-to-date `origin/master` before the first edit.
+    Name it `feat|fix|docs|chore/<slug>`, or `<type>/<issue>-<slug>` if
+    there is an issue. WIP commits are fine because the merge squashes
+    them.
+2.  **Finish on the branch.** Code, tests, `NEWS.md`, `man/` and
+    OpenSpec artifacts belong in the same PR. Never open a separate PR
+    for bookkeeping. Unrelated changes get their own branch and PR.
+3.  **Check locally** before pushing: `devtools::test()` when R code
+    changed, and `devtools::check()` when the exported API,
+    documentation or `DESCRIPTION` changed. CI also runs `R CMD check`
+    on every PR. Nothing lands with failures.
+4.  **Open one PR** against `master`. Its title becomes the commit
+    subject on `master`, so describe the change and leave out the
+    `(#<n>)` suffix, which GitHub adds. The body says what changed and
+    why in a few lines, plus `Fixes #<n>` if there is an issue.
+5.  **Merge only after the owner approves**, and always as a squash
+    merge: `gh pr merge <n> --squash`. If the merge is refused, report
+    it. Don’t bypass it with `--admin` or a direct push.
+6.  **Clean up** once the PR is confirmed as merged:
+    `git switch master && git pull --prune --ff-only && git branch -D <branch>`.
+    `-D` is needed because a squash-merged branch is never an ancestor
+    of `master`. Delete only the branch that was just merged.
+
+## General
+
+- Prefer **KISS** (Keep It Simple, Stupid) solutions.
+- Prioritize **user experience** over clever implementations.
+- Avoid introducing abstractions unless they significantly reduce
+  complexity or duplication.
+- Maintain consistency with the existing architecture and coding style.
+
+## Changelog
+
+- Update the NEWS.md file whenever we archive an openspec with
+  /opsx-archive. Try to add only one or maximum two entries for a single
+  spec. Follow the `r-news-styleguide` skill.
+
+## Version Bump
+
+- Use the `lgr-release` skill when asked to cut a release or bump the
+  package version.
+
+## Skills
+
+- Agent tooling lives in `.claude/skills/<name>/SKILL.md` (read by
+  Claude Code and opencode alike).
+- `r-package-development`, `r-package-style-guide`, `r-package-testing`,
+  `r-roxygen` — vendored from the agent-tools repo, byte-identical.
+- `r-news-styleguide` — vendored from agent-tools and amended for lgr;
+  its `variant` metadata records the upstream version and what changed.
+- `lgr-release` — lgr-local: the release procedure.
