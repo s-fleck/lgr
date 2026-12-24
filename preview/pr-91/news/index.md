@@ -10,8 +10,9 @@
   `list`. The config describes the complete logging state: loggers and
   settings that it does not contain are reset. It supports reusable
   layouts, filters and appenders, environment variables
-  (`${VAR:-default}`), functions by name (`ref:`), and disabling
-  components with `enabled: false`. See
+  (`${VAR:-default}`), functions by name (`ref:`), disabling components
+  with `enabled: false`, and `off` for every `threshold` and
+  `flush_threshold`. See
   [`?config`](https://s-fleck.github.io/lgr/reference/config.md)
 
 - **Config:** Add

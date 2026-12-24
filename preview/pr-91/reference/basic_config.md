@@ -98,7 +98,7 @@ basic_config(file = tempfile())
 #> <LoggerRoot> [info] root
 #> 
 #> appenders:
-#>   file   : <AppenderFile>    [all] -> /tmp/RtmpdP5OLs/file193667ec3ddb
+#>   file   : <AppenderFile>    [all] -> /tmp/RtmpUr6BYJ/file1a2c3849fdf0
 #>   console: <AppenderConsole> [all] -> console
 unlink(lgr$appenders$file$file)  # cleanup
 
@@ -107,7 +107,7 @@ basic_config(file = tempfile(fileext = "jsonl"))
 #> <LoggerRoot> [info] root
 #> 
 #> appenders:
-#>   file   : <AppenderFile>    [all] -> /tmp/RtmpdP5OLs/file193650ac8a73jsonl
+#>   file   : <AppenderFile>    [all] -> /tmp/RtmpUr6BYJ/file1a2c497bb403jsonl
 #>   console: <AppenderConsole> [all] -> console
 unlink(lgr$appenders$file$file)  # cleanup
 
@@ -119,11 +119,11 @@ basic_config(threshold = "all", memory = "all", console = "info")
 #>   console: <AppenderConsole> [info] -> console
 #>   memory : <AppenderBuffer>  [ all] -> 0 child Appenders
 lgr$info("an info message")
-#> INFO  [07:50:57.037] an info message
+#> INFO  [08:28:09.741] an info message
 lgr$debug("a hidden message")
 show_log()
-#> INFO  [07:50:57] an info message
-#> DEBUG [07:50:57] a hidden message
+#> INFO  [08:28:09] an info message
+#> DEBUG [08:28:09] a hidden message
 
 # reset to default config
 basic_config()

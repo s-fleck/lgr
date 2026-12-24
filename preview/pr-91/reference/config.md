@@ -82,8 +82,8 @@ A logger definition supports `threshold`, `appenders`, `filters`,
 name, a component definition, or a list or mapping of these.
 
 Use `threshold: off` to silence a logger. YAML reads an unquoted `off`
-as `false`, so lgr treats `false` as `off` for every `threshold` in a
-config.
+as `false`, so lgr treats `false` as `off` for every `threshold` and
+`flush_threshold` in a config.
 
 Whether a logger is a
 [LoggerGlue](https://s-fleck.github.io/lgr/reference/LoggerGlue.md) is
@@ -99,6 +99,11 @@ A component definition is a mapping with a `class`, such as
 constructor of that class. For classes from other packages, use
 `pkg::Class` (e.g. `lgrExtra::AppenderDynatrace`), so that the package
 is loaded if necessary.
+
+For appenders with a buffer, `flush_threshold` is the level that
+triggers flushing. Use `flush_threshold: off` or leave the value empty
+to disable flushing by level. If the key is left out, the default of the
+appender applies.
 
 Components can be defined in the sections `layouts`, `filters` and
 `appenders` and referenced by name, or defined inline where they are
@@ -170,7 +175,7 @@ if (requireNamespace("yaml")) {
   lgr$info("hello")
   get_logger("noisy")$fatal("this is not logged")
 }
-#> INFO  [07:50:57.510] hello
+#> INFO  [08:28:10.262] hello
 
 # reset to default config
 get_logger("noisy")$config(NULL)
