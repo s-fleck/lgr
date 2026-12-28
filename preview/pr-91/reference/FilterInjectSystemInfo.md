@@ -84,6 +84,6 @@ The objects of this class are cloneable with this method.
 lg <- get_logger("test")
 lg$add_filter(FilterInjectSystemInfo$new(), "systemInfo")
 lg$info("an event with hostName/rVersion/... attached")
-#> INFO  [16:15:24.696] an event with hostName/rVersion/... attached {scriptFile: `/home/runner/work/_temp/5c67a43b-3f7c-4e20-84a3-d5234eb803ae`, rVersion: `R version 4.6.2 (2026-10-29)`, hostName: `runnervmee2he`}
+#> INFO  [18:54:10.129] an event with hostName/rVersion/... attached {scriptFile: `/home/runner/work/_temp/463fc259-f24e-40ae-9b7e-84c99dd44a8a`, rVersion: `R version 4.6.2 (2026-10-29)`, hostName: `runnervmee2he`}
 lg$config(NULL)  # reset config
 ```

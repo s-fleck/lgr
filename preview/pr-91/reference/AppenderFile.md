@@ -257,14 +257,14 @@ lg$add_appender(
 )
 
 lg$info("A test message")
-#> INFO  [16:15:22.086] A test message
+#> INFO  [18:54:08.271] A test message
 
 readLines(default)
-#> [1] "INFO  [2026-12-28 16:15:22.086] A test message"
+#> [1] "INFO  [2026-12-28 18:54:08.271] A test message"
 readLines(fancy)
-#> [1] "[2026-12-28 16:15:22.086] eval(): INFO  A test message"
+#> [1] "[2026-12-28 18:54:08.271] eval(): INFO  A test message"
 readLines(json)
-#> [1] "{\"level\":400,\"timestamp\":\"2026-12-28 16:15:22\",\"logger\":\"test\",\"caller\":\"eval\",\"msg\":\"A test message\"}"
+#> [1] "{\"level\":400,\"timestamp\":\"2026-12-28 18:54:08\",\"logger\":\"test\",\"caller\":\"eval\",\"msg\":\"A test message\"}"
 
 # cleanup
 lg$config(NULL)
@@ -280,12 +280,12 @@ lg$info("A test message")
 lg$info("A test message %s strings", "with format strings", and = "custom_fields")
 
 lg$appenders[[1]]$show()
-#> {"level":400,"timestamp":"2026-12-28 16:15:22","logger":"test","caller":"eval","msg":"A test message"}
-#> {"level":400,"timestamp":"2026-12-28 16:15:22","logger":"test","caller":"eval","msg":"A test message with format strings strings","and":"custom_fields"}
+#> {"level":400,"timestamp":"2026-12-28 18:54:08","logger":"test","caller":"eval","msg":"A test message"}
+#> {"level":400,"timestamp":"2026-12-28 18:54:08","logger":"test","caller":"eval","msg":"A test message with format strings strings","and":"custom_fields"}
 lg$appenders[[1]]$data
 #>   level           timestamp logger caller
-#> 1   400 2026-12-28 16:15:22   test   eval
-#> 2   400 2026-12-28 16:15:22   test   eval
+#> 1   400 2026-12-28 18:54:08   test   eval
+#> 2   400 2026-12-28 18:54:08   test   eval
 #>                                          msg           and
 #> 1                             A test message          <NA>
 #> 2 A test message with format strings strings custom_fields
