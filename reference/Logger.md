@@ -554,19 +554,19 @@ programmatically
 ``` r
 # lgr::lgr is the root logger that is always available
 lgr$info("Today is a good day")
-#> INFO  [19:30:49.157] Today is a good day
+#> INFO  [20:12:18.239] Today is a good day
 lgr$fatal("This is a serious error")
-#> FATAL [19:30:49.158] This is a serious error
+#> FATAL [20:12:18.241] This is a serious error
 
 # Loggers use sprintf() for string formatting by default
 lgr$info("Today is %s", Sys.Date() )
-#> INFO  [19:30:49.160] Today is 2026-12-28
+#> INFO  [20:12:18.242] Today is 2026-12-28
 
 # If no unnamed `...` are present, msg is not passed through sprintf()
 lgr$fatal("100% bad")  # so this works
-#> FATAL [19:30:49.161] 100% bad
+#> FATAL [20:12:18.243] 100% bad
 lgr$fatal("%s%% bad", 100)  # if you use unnamed arguments, you must escape %
-#> FATAL [19:30:49.161] 100% bad
+#> FATAL [20:12:18.244] 100% bad
 
 # You can create new loggers with get_logger()
 tf <- tempfile()
@@ -576,9 +576,9 @@ lg <- get_logger("mylogger")$set_appenders(AppenderFile$new(tf))
 # logger, which is by default the root logger. This is why the following
 # writes not only the file 'tf', but also to the console.
 lg$fatal("blubb")
-#> FATAL [19:30:49.164] blubb
+#> FATAL [20:12:18.248] blubb
 readLines(tf)
-#> [1] "FATAL [2026-12-28 19:30:49.164] blubb"
+#> [1] "FATAL [2026-12-28 20:12:18.248] blubb"
 
 # This logger's print() method depicts this relationship.
 child <- get_logger("lg/child")
@@ -594,12 +594,12 @@ print(child$name)
 tf2 <- tempfile()
 lg$add_appender(AppenderFile$new(tf2, layout = LayoutJson$new()))
 lg$info("Not all %s support custom fields", "appenders", type = "test")
-#> INFO  [19:30:49.171] Not all appenders support custom fields {type: `test`}
+#> INFO  [20:12:18.256] Not all appenders support custom fields {type: `test`}
 cat(readLines(tf), sep = "\n")
-#> FATAL [2026-12-28 19:30:49.164] blubb
-#> INFO  [2026-12-28 19:30:49.171] Not all appenders support custom fields {"type":"test"}
+#> FATAL [2026-12-28 20:12:18.248] blubb
+#> INFO  [2026-12-28 20:12:18.256] Not all appenders support custom fields {"type":"test"}
 cat(readLines(tf2), sep = "\n")
-#> {"level":400,"timestamp":"2026-12-28 19:30:49","logger":"mylogger","caller":"eval","msg":"Not all appenders support custom fields","type":"test"}
+#> {"level":400,"timestamp":"2026-12-28 20:12:18","logger":"mylogger","caller":"eval","msg":"Not all appenders support custom fields","type":"test"}
 
 # cleanup
 unlink(c(tf, tf2))
@@ -620,8 +620,8 @@ if (requireNamespace("glue")){
   get_logger("glue", reset = TRUE)
 
 }
-#> FATAL [19:30:49.177] blah fizz is set to: buzz {foo: `bar`, fizz: `buzz`}
-#> FATAL [19:30:49.201] blah fizz is set to: buzz {foo: `bar`}
+#> FATAL [20:12:18.263] blah fizz is set to: buzz {foo: `bar`, fizz: `buzz`}
+#> FATAL [20:12:18.292] blah fizz is set to: buzz {foo: `bar`}
 #> <Logger> [info] glue
 #> 
 #> inherited appenders:
@@ -657,7 +657,7 @@ lg$config(NULL)  # resets logger to unconfigured state
 
 lg <- get_logger("test")
 lg$list_log(list(level = 400, msg = "example"))
-#> INFO  [19:30:49.226] example
+#> INFO  [20:12:18.314] example
 
 ## ------------------------------------------------
 ## Method `Logger$add_appender()`
@@ -681,5 +681,5 @@ lg$config(NULL)  # reset config
 ## ------------------------------------------------
 
 lgr$info(stop("this produces a warning instead of an error"))
-#> Warning: [2026-12-28 19:30:49.236] root ~ error in `lgr$info(stop("this produces a warning instead of an error"))`: this produces a warning instead of an error
+#> Warning: [2026-12-28 20:12:18.326] root ~ error in `lgr$info(stop("this produces a warning instead of an error"))`: this produces a warning instead of an error
 ```

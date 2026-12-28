@@ -49,7 +49,7 @@ tf <- tempfile(fileext = ".info")
 lgr$add_appender(AppenderFile$new(tf), name = "file")
 lgr$info("You must think I am joking")
 readLines(tf)
-#> [1] "INFO  [2026-12-28 19:30:58.399] You must think I am joking"
+#> [1] "INFO  [2026-12-28 20:12:28.776] You must think I am joking"
 ```
 
 The various Appenders available in lgr are R6 classes. To instantiate an
@@ -67,8 +67,8 @@ exactly one:
 lgr$appenders$file$set_layout(LayoutFormat$new(timestamp_fmt = "%B %d %T"))
 lgr$info("No, I am quite serious")
 readLines(tf)
-#> [1] "INFO  [2026-12-28 19:30:58.399] You must think I am joking"
-#> [2] "INFO  [December 28 19:30:58] No, I am quite serious"
+#> [1] "INFO  [2026-12-28 20:12:28.776] You must think I am joking"
+#> [2] "INFO  [December 28 20:12:28] No, I am quite serious"
 
 # cleanup
 unlink(tf)
@@ -95,7 +95,7 @@ JSON is still somewhat human readable
 ``` r
 
 cat(readLines(tf))
-#> {"level":400,"timestamp":"2026-12-28 19:30:58","logger":"root","caller":"eval","msg":"We lived in Styria"}
+#> {"level":400,"timestamp":"2026-12-28 20:12:28","logger":"root","caller":"eval","msg":"We lived in Styria"}
 ```
 
 and easy for machines to parse
@@ -104,7 +104,7 @@ and easy for machines to parse
 
 read_json_lines(tf)
 #>   level           timestamp logger caller                msg
-#> 1   400 2026-12-28 19:30:58   root   eval We lived in Styria
+#> 1   400 2026-12-28 20:12:28   root   eval We lived in Styria
 ```
 
 Many Appenders provide either a `$show()` method and a `$data` active
@@ -116,13 +116,13 @@ binding convenience, and so you do not have to call
 # show is a method and takes some extra arguments, like maximum number of lines
 # to show
 lgr$appenders$json$show()
-#> {"level":400,"timestamp":"2026-12-28 19:30:58","logger":"root","caller":"eval","msg":"We lived in Styria"}
+#> {"level":400,"timestamp":"2026-12-28 20:12:28","logger":"root","caller":"eval","msg":"We lived in Styria"}
 
 # $data always returns a data.frame if available. It is an active binding
 # rather than a method, so no extra arguments are possible
 lgr$appenders$json$data
 #>   level           timestamp logger caller                msg
-#> 1   400 2026-12-28 19:30:58   root   eval We lived in Styria
+#> 1   400 2026-12-28 20:12:28   root   eval We lived in Styria
 ```
 
 Please note that under the hood, `AppenderJson` is just an
@@ -144,8 +144,8 @@ lgr$info("Styria has", poultry = c("capons", "turkeys"))
 # JSON can store most R objects quite naturally
 read_json_lines(tf)
 #>   level           timestamp logger caller                msg         poultry
-#> 1   400 2026-12-28 19:30:58   root   eval We lived in Styria            NULL
-#> 2   400 2026-12-28 19:30:58   root   eval         Styria has capons, turkeys
+#> 1   400 2026-12-28 20:12:28   root   eval We lived in Styria            NULL
+#> 2   400 2026-12-28 20:12:29   root   eval         Styria has capons, turkeys
 read_json_lines(tf)$poultry[[2]] # works because poultry is a list column
 #> [1] "capons"  "turkeys"
 ```
@@ -281,13 +281,13 @@ last event produced by a Logger is stored in its `last_event` field.
 
 lgr$info("Vampire stories are generally located in Styria")
 lgr$last_event # a summary output of the event
-#> INFO  [2026-12-28 19:30:58] Vampire stories are generally located in Styria
+#> INFO  [2026-12-28 20:12:29] Vampire stories are generally located in Styria
 lgr$last_event$values # all values stored in the event as a list
 #> $level
 #> [1] 400
 #> 
 #> $timestamp
-#> [1] "2026-12-28 19:30:58 UTC"
+#> [1] "2026-12-28 20:12:29 UTC"
 #> 
 #> $logger
 #> [1] "root"
@@ -324,7 +324,7 @@ lgr$add_appender(AppenderJson$new(tf), "json")
 lgr$info("Processing track", file = "track.gpx", waypoints = 32)
 lgr$appenders$json$data
 #>   level           timestamp logger caller              msg      file waypoints
-#> 1   400 2026-12-28 19:30:59   root   eval Processing track track.gpx        32
+#> 1   400 2026-12-28 20:12:29   root   eval Processing track track.gpx        32
 ```
 
 ### Thresholds & Filters: controlling output detail
@@ -383,8 +383,8 @@ lgr$info("Another informational message")
 lgr$debug("A debug message not shown by the console appender")
 
 readLines(tf)
-#> [1] "INFO  [2026-12-28 19:30:59.146] Another informational message"                    
-#> [2] "DEBUG [2026-12-28 19:30:59.148] A debug message not shown by the console appender"
+#> [1] "INFO  [2026-12-28 20:12:29.663] Another informational message"                    
+#> [2] "DEBUG [2026-12-28 20:12:29.666] A debug message not shown by the console appender"
 
 # Remove the appender again
 lgr$remove_appender("file")
@@ -867,9 +867,9 @@ read_json_lines(tf)
 ```
 
     #>   level           timestamp logger caller             msg  field numbers  use
-    #> 1   400 2026-12-28 19:31:00   test   eval JSON naturally  custom    NULL <NA>
-    #> 2   400 2026-12-28 19:31:00   test   eval supports custom   <NA> 1, 2, 3 <NA>
-    #> 3   400 2026-12-28 19:31:00   test   eval      log fields   <NA>    NULL JSON
+    #> 1   400 2026-12-28 20:12:30   test   eval JSON naturally  custom    NULL <NA>
+    #> 2   400 2026-12-28 20:12:30   test   eval supports custom   <NA> 1, 2, 3 <NA>
+    #> 3   400 2026-12-28 20:12:30   test   eval      log fields   <NA>    NULL JSON
 
 JSON is also human readable, though this vignette does not transport
 that fact very well because of the lack of horizontal space.
@@ -881,9 +881,9 @@ lg$appenders$json$show()
 cat(readLines(tf), sep = "\n")
 ```
 
-    #> {"level":400,"timestamp":"2026-12-28 19:31:00","logger":"test","caller":"eval","msg":"JSON naturally ","field":"custom"}
-    #> {"level":400,"timestamp":"2026-12-28 19:31:00","logger":"test","caller":"eval","msg":"supports custom","numbers":[1,2,3]}
-    #> {"level":400,"timestamp":"2026-12-28 19:31:00","logger":"test","caller":"eval","msg":"log fields","use":"JSON"}
+    #> {"level":400,"timestamp":"2026-12-28 20:12:30","logger":"test","caller":"eval","msg":"JSON naturally ","field":"custom"}
+    #> {"level":400,"timestamp":"2026-12-28 20:12:30","logger":"test","caller":"eval","msg":"supports custom","numbers":[1,2,3]}
+    #> {"level":400,"timestamp":"2026-12-28 20:12:30","logger":"test","caller":"eval","msg":"log fields","use":"JSON"}
 
 ``` r
 
@@ -915,18 +915,18 @@ for (i in 1:100) lg$info(paste(LETTERS, sep = "-"))
 
 # display info on the backups of tf
 lg$appenders$rotating$backups
-#>                                    path            name sfx ext  size isdir
-#> 1 /tmp/RtmpYULysW/file1d503c81f16.1.log file1d503c81f16   1 log 10608 FALSE
-#> 2 /tmp/RtmpYULysW/file1d503c81f16.2.log file1d503c81f16   2 log 10608 FALSE
-#> 3 /tmp/RtmpYULysW/file1d503c81f16.3.log file1d503c81f16   3 log 10608 FALSE
-#> 4 /tmp/RtmpYULysW/file1d503c81f16.4.log file1d503c81f16   4 log 10608 FALSE
-#> 5 /tmp/RtmpYULysW/file1d503c81f16.5.log file1d503c81f16   5 log 10608 FALSE
+#>                                     path             name sfx ext  size isdir
+#> 1 /tmp/Rtmp810Scy/file1cb26b02b972.1.log file1cb26b02b972   1 log 10608 FALSE
+#> 2 /tmp/Rtmp810Scy/file1cb26b02b972.2.log file1cb26b02b972   2 log 10608 FALSE
+#> 3 /tmp/Rtmp810Scy/file1cb26b02b972.3.log file1cb26b02b972   3 log 10608 FALSE
+#> 4 /tmp/Rtmp810Scy/file1cb26b02b972.4.log file1cb26b02b972   4 log 10608 FALSE
+#> 5 /tmp/Rtmp810Scy/file1cb26b02b972.5.log file1cb26b02b972   5 log 10608 FALSE
 #>   mode               mtime               ctime               atime  uid  gid
-#> 1  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
-#> 2  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
-#> 3  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
-#> 4  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
-#> 5  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
+#> 1  644 2026-12-28 20:12:31 2026-12-28 20:12:31 2026-12-28 20:12:31 1001 1001
+#> 2  644 2026-12-28 20:12:31 2026-12-28 20:12:31 2026-12-28 20:12:31 1001 1001
+#> 3  644 2026-12-28 20:12:31 2026-12-28 20:12:31 2026-12-28 20:12:31 1001 1001
+#> 4  644 2026-12-28 20:12:31 2026-12-28 20:12:31 2026-12-28 20:12:31 1001 1001
+#> 5  644 2026-12-28 20:12:31 2026-12-28 20:12:31 2026-12-28 20:12:31 1001 1001
 #>    uname grname index
 #> 1 runner runner     1
 #> 2 runner runner     2
@@ -969,7 +969,7 @@ print(lg)
 #> <Logger> [info] mypackage
 #> 
 #> appenders:
-#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpYULysW/file1d504b393aa1
+#>   [[1]]: <AppenderFile> [all] -> /tmp/Rtmp810Scy/file1cb213f30e8a
 #> 
 #> inherited appenders:
 #>   console: <AppenderConsole> [all] -> console
@@ -1006,7 +1006,7 @@ print(lg)
 #> <Logger> [info] mypackage
 #> 
 #> appenders:
-#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpYULysW/file1d504b393aa1
+#>   [[1]]: <AppenderFile> [all] -> /tmp/Rtmp810Scy/file1cb213f30e8a
 ```
 
 Consequently, `lg` no longer outputs log messages to he console

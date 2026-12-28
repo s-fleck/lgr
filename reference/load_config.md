@@ -79,7 +79,7 @@ cfg <- list(
 validate_config(cfg)
 load_config(cfg)
 lgr$warn("a warning")
-#> WARN  [19:30:53.038] a warning
+#> WARN  [20:12:22.673] a warning
 
 # apply the default config, or else basic_config()
 load_config()
