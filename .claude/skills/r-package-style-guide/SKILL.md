@@ -6,7 +6,7 @@ description: >
   functions, formatting, data.table, prohibited packages).
 metadata:
   author: Stefan Fleck
-  version: "3.0.0"
+  version: "4.0.0"
 ---
 
 # R Package Style Guide
@@ -33,7 +33,7 @@ the `r-package-development` skill.
 ## Code Conventions
 
 - **Pipe**: Always use `|>`, never `%>%`
-- **Anonymous functions**: Use `\(x) x + 1`, not `function(x)`
+- **Anonymous functions**: Use `\(x) x + 1` for single-line functions and `function(x) { ... }` for multi-line ones
 - **URL building**: Use `sfmisc::url_tidy(...)`
 - **Indentation**: 2 spaces
 - **Formatter**: Run `air format .` after generating any code. If the project has a clean `air format . --check` baseline (Air 0.12.0, typically pinned in CI), formatting whole files is safe; otherwise format only the files you touched
@@ -43,8 +43,8 @@ the `r-package-development` skill.
   evaluate in the caller's environment, so plain `<-` already writes where you
   want; `<<-` mutates a scope you do not own.
 - **Scalar numeric guards use `is.finite()`**, not `is.na()` — `is.na()`
-  happily passes `Inf` (a percentage formatter once rendered "Inf%"). Use
-  `length(x) == 1L && !is.finite(x)` (covers NA/NaN/±Inf).
+  lets `Inf` through. Use `length(x) == 1L && !is.finite(x)` (covers
+  NA/NaN/±Inf).
 
 ## Errors (fail loud)
 
@@ -76,9 +76,9 @@ overrides this section only.
 
 ## File & console I/O
 
-- `cat()` has no `useBytes` — stray args land in `...` and get *printed* (this
-  once corrupted a CSV with a literal `TRUE`). Use
-  `writeLines(x, useBytes = TRUE)`; check `formals()` before passing extras.
+- `cat()` has no `useBytes` — stray args land in `...` and get *printed* into
+  the output. Use `writeLines(x, useBytes = TRUE)`; check `formals()` before
+  passing extras.
 - Writes to user files: write `path.tmp`, rename, `unlink()` the tmp on the
   failure path.
 
@@ -104,5 +104,5 @@ iris |> data.table::setnames(sfmisc::pascal_case(names(iris)))
 ```
 
 **data.table semantics** — scoping (`i`/`j`, column-name shadowing), joins,
-by-reference updates and key types — are covered by the `data-table` skill. This
+by-reference updates and key types — are covered by the `r-data-table` skill. This
 section only covers style.
