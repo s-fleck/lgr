@@ -141,17 +141,17 @@ The objects of this class are cloneable with this method.
 ``` r
 lg <- get_logger("test")
 lg$error("foo bar")
-#> ERROR [20:14:49.175] foo bar
+#> ERROR [20:16:48.403] foo bar
 
 # The last LogEvent produced by a Logger is stored in its `last_event` field
 lg$last_event  # formatted console output
-#> ERROR [2026-12-28 20:14:49] foo bar
+#> ERROR [2026-12-28 20:16:48] foo bar
 lg$last_event$values  # values stored in the event
 #> $level
 #> [1] 200
 #> 
 #> $timestamp
-#> [1] "2026-12-28 20:14:49 UTC"
+#> [1] "2026-12-28 20:16:48 UTC"
 #> 
 #> $logger
 #> [1] "test"

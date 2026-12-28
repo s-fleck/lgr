@@ -37,6 +37,10 @@ it.
 - Avoid introducing abstractions unless they significantly reduce
   complexity or duplication.
 - Maintain consistency with the existing architecture and coding style.
+- lgr supports R \>= 3.6. Do not use the native pipe `|>` or `\(x)`
+  lambdas in the package, its tests or its docs, because they need R
+  4.1. This overrides `r-package-style-guide` and
+  `r-package-development`.
 
 ## Changelog
 

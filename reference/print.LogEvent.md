@@ -116,11 +116,11 @@ x <- LogEvent$new(
   level = 300, msg = "a test event", caller = "testfun()", logger = lgr
 )
 print(x)
-#> WARN  [2026-12-28 20:14:54] a test event
+#> WARN  [2026-12-28 20:16:52] a test event
 print(x, fmt = c("%t (%p) %c: %n - %m"))
-#> 2026-12-28 20:14:54 (6267) testfun(): 300 - a test event
+#> 2026-12-28 20:16:52 (6211) testfun(): 300 - a test event
 print(x, colors = NULL)
-#> WARN  [2026-12-28 20:14:54] a test event
+#> WARN  [2026-12-28 20:16:52] a test event
 
 # custom values
 y <- LogEvent$new(
@@ -130,11 +130,11 @@ y <- LogEvent$new(
 
 # default output with %f
 print(y)
-#> WARN  [2026-12-28 20:14:54] a gps track  {waypoints: `10`, location: `Austria`}
+#> WARN  [2026-12-28 20:16:52] a gps track  {waypoints: `10`, location: `Austria`}
 
 # proper JSON output with %j
 if (requireNamespace("jsonlite")){
 print(y, fmt = "%L [%t] %m  %j")
 }
-#> WARN  [2026-12-28 20:14:54] a gps track  {"waypoints":10,"location":"Austria"}
+#> WARN  [2026-12-28 20:16:52] a gps track  {"waypoints":10,"location":"Austria"}
 ```
