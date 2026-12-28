@@ -15,6 +15,7 @@ The configuration format SHALL be a single canonical schema. A config document
 SHALL be a mapping with an optional integer `version` field (defaulting to `1`
 when omitted) and the following optional top-level sections: `layouts`,
 `filters`, `appenders` and `loggers`.
+The key `$schema` SHALL be accepted and SHALL have no effect.
 Any other top-level key SHALL be rejected as invalid (see `config-validation`).
 
 #### Scenario: Minimal config with only a root logger
@@ -34,6 +35,13 @@ Any other top-level key SHALL be rejected as invalid (see `config-validation`).
 - **WHEN** a config declares `version: 2`
 - **THEN** loading SHALL fail with an error stating that only version `1` is
   supported
+
+#### Scenario: Schema reference for editors
+
+- **WHEN** an otherwise valid JSON config contains the top-level key `$schema` with the
+  URL of the JSON Schema
+- **THEN** it SHALL be accepted, both by lgr and by the shipped JSON Schema, and the
+  result SHALL be the same as without the key
 
 ### Requirement: Named reusable components
 
