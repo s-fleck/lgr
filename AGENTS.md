@@ -13,7 +13,9 @@ changes. The only exception is when the owner explicitly asks for it.
    separate PR for bookkeeping. Unrelated changes get their own branch and PR.
 3. **Check locally** before pushing: `devtools::test()` when R code changed, and
    `devtools::check()` when the exported API, documentation or `DESCRIPTION`
-   changed. CI also runs `R CMD check` on every PR. Nothing lands with failures.
+   changed. The local checks decide whether a PR can be merged. CI also runs
+   `R CMD check` on every PR, but don't wait for it. If it fails after the merge,
+   fix it in a new PR.
 4. **Open one PR** against `master`. Its title becomes the commit subject on
    `master`, so describe the change and leave out the `(#<n>)` suffix, which
    GitHub adds. The body says what changed and why in a few lines, plus
