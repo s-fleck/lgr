@@ -1,5 +1,7 @@
 # lgr (development version)
 
+# lgr 0.6.0 (2026-12-28)
+
 ## Added
 
 - **Config:** Add `load_config()` to configure all loggers from a YAML or JSON
@@ -21,7 +23,7 @@ published on the pkgdown site, and configs can refer to it with the key `$schema
 (auto-detecting `.claude/`, `.cursor/`, `.codex/`, and other supported
 presets, or accepting an explicit `agent`/`path`)
 
-- **Docs:** Complete rewrite of the code documentation and update ro roxygen2 8.0
+- **Docs:** Complete rewrite of the code documentation and update to roxygen2 8.0
 
 - **Docs:** Refresh the pkgdown site: update the CI workflow to match the
 current r-lib/actions template (newer action versions, SHA-pinned deploy
