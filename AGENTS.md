@@ -10,9 +10,10 @@ it.
     Name it `feat|fix|docs|chore/<slug>`, or `<type>/<issue>-<slug>` if
     there is an issue. WIP commits are fine because the merge squashes
     them.
-2.  **Finish on the branch.** Code, tests, `NEWS.md`, `man/` and
-    OpenSpec artifacts belong in the same PR. Never open a separate PR
-    for bookkeeping. Unrelated changes get their own branch and PR.
+2.  **Finish on the branch.** Code, tests, `NEWS.md`, the version bump
+    (see below), `man/` and OpenSpec artifacts belong in the same PR.
+    Never open a separate PR for bookkeeping. Unrelated changes get
+    their own branch and PR.
 3.  **Check locally** before pushing: `devtools::test()` when R code
     changed, and `devtools::check()` when the exported API,
     documentation or `DESCRIPTION` changed. CI also runs `R CMD check`
@@ -45,15 +46,26 @@ it.
 
 ## Version Bump
 
-- Use the `lgr-release` skill when asked to cut a release or bump the
-  package version.
+- Every PR that changes the package bumps the version, as its last step
+  before the merge: promote the `NEWS.md` development block to a dated
+  `# lgr x.y.z (YYYY-MM-DD)` heading and set the same `Version:` in
+  `DESCRIPTION`. No `.9000` suffix.
+- Choose the version with the `semver` skill. Before 1.0, breaking
+  changes and new features bump the minor version, everything else the
+  patch version.
+- No bump and no `NEWS.md` entry for PRs that do not affect users of the
+  package: only tests, CI, agent tooling or OpenSpec artifacts.
+- If another PR was merged first and took the version, update the branch
+  from `master` and use the next one.
+- Not every version goes to CRAN. Use the `lgr-release` skill when asked
+  to tag a release or submit it to CRAN.
 
 ## Skills
 
 - Agent tooling lives in `.claude/skills/<name>/SKILL.md` (read by
   Claude Code and opencode alike).
-- `r-package-development`, `r-package-style-guide`, `r-package-testing`,
-  `r-roxygen` — vendored from the agent-tools repo, byte-identical.
-- `r-news-styleguide` — vendored from agent-tools and amended for lgr;
-  its `variant` metadata records the upstream version and what changed.
-- `lgr-release` — lgr-local: the release procedure.
+- `r-news-styleguide`, `r-package-development`, `r-package-style-guide`,
+  `r-package-testing`, `r-roxygen`, `semver` — vendored from the
+  agent-tools repo, byte-identical.
+- `lgr-release` — lgr-local: tagging a release and submitting it to
+  CRAN.

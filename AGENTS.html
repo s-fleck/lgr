@@ -46,7 +46,7 @@
 <ol style="list-style-type: decimal"><li>
 <strong>Branch</strong> from an up-to-date <code>origin/master</code> before the first edit. Name it <code>feat|fix|docs|chore/&lt;slug&gt;</code>, or <code>&lt;type&gt;/&lt;issue&gt;-&lt;slug&gt;</code> if there is an issue. WIP commits are fine because the merge squashes them.</li>
 <li>
-<strong>Finish on the branch.</strong> Code, tests, <code>NEWS.md</code>, <code>man/</code> and OpenSpec artifacts belong in the same PR. Never open a separate PR for bookkeeping. Unrelated changes get their own branch and PR.</li>
+<strong>Finish on the branch.</strong> Code, tests, <code>NEWS.md</code>, the version bump (see below), <code>man/</code> and OpenSpec artifacts belong in the same PR. Never open a separate PR for bookkeeping. Unrelated changes get their own branch and PR.</li>
 <li>
 <strong>Check locally</strong> before pushing: <code>devtools::test()</code> when R code changed, and <code>devtools::check()</code> when the exported API, documentation or <code>DESCRIPTION</code> changed. CI also runs <code>R CMD check</code> on every PR. Nothing lands with failures.</li>
 <li>
@@ -69,17 +69,19 @@
 </ul></div>
 <div class="section level2">
 <h2 id="version-bump">Version Bump<a class="anchor" aria-label="anchor" href="#version-bump"></a></h2>
-<ul><li>Use the <code>lgr-release</code> skill when asked to cut a release or bump the package version.</li>
+<ul><li>Every PR that changes the package bumps the version, as its last step before the merge: promote the <code>NEWS.md</code> development block to a dated <code># lgr x.y.z (YYYY-MM-DD)</code> heading and set the same <code>Version:</code> in <code>DESCRIPTION</code>. No <code>.9000</code> suffix.</li>
+<li>Choose the version with the <code>semver</code> skill. Before 1.0, breaking changes and new features bump the minor version, everything else the patch version.</li>
+<li>No bump and no <code>NEWS.md</code> entry for PRs that do not affect users of the package: only tests, CI, agent tooling or OpenSpec artifacts.</li>
+<li>If another PR was merged first and took the version, update the branch from <code>master</code> and use the next one.</li>
+<li>Not every version goes to CRAN. Use the <code>lgr-release</code> skill when asked to tag a release or submit it to CRAN.</li>
 </ul></div>
 <div class="section level2">
 <h2 id="skills">Skills<a class="anchor" aria-label="anchor" href="#skills"></a></h2>
 <ul><li>Agent tooling lives in <code>.claude/skills/&lt;name&gt;/SKILL.md</code> (read by Claude Code and opencode alike).</li>
 <li>
-<code>r-package-development</code>, <code>r-package-style-guide</code>, <code>r-package-testing</code>, <code>r-roxygen</code> — vendored from the agent-tools repo, byte-identical.</li>
+<code>r-news-styleguide</code>, <code>r-package-development</code>, <code>r-package-style-guide</code>, <code>r-package-testing</code>, <code>r-roxygen</code>, <code>semver</code> — vendored from the agent-tools repo, byte-identical.</li>
 <li>
-<code>r-news-styleguide</code> — vendored from agent-tools and amended for lgr; its <code>variant</code> metadata records the upstream version and what changed.</li>
-<li>
-<code>lgr-release</code> — lgr-local: the release procedure.</li>
+<code>lgr-release</code> — lgr-local: tagging a release and submitting it to CRAN.</li>
 </ul></div>
 </div>
 

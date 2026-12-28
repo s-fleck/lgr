@@ -83,6 +83,8 @@
   without a `threshold`. Use `threshold: ${LOG_LEVEL:-info}` to change
   the level of a config from outside
 
+- **Dependencies:** Require R \>= 3.6.0, like the current version of R6
+
 ### Removed
 
 - **Config:** Remove the example config `recommended.yaml`. Use
