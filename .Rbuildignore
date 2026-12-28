@@ -13,6 +13,7 @@
 ^vignettes/rsconnect.*$
 ^README\.Rmd$
 ^_pkgdown\.yml$
+^pkgdown$
 ^docs$
 ^\.httr-oauth$
 ^revdep$
