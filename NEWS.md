@@ -61,6 +61,8 @@ root logger. It now only applies to scripts that use lgr without a config,
 including those that call `basic_config()` without a `threshold`. Use `threshold:
 ${LOG_LEVEL:-info}` to change the level of a config from outside
 
+- **Dependencies:** Require R >= 3.6.0, like the current version of R6
+
 ## Removed
 
 - **Config:** Remove the example config `recommended.yaml`. Use `production.yaml`
