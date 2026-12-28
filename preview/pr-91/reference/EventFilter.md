@@ -119,6 +119,6 @@ lg$add_filter(f)
 lg$fatal("test")
 #> via event$.logger: 400 
 #> via .obj():       400 
-#> FATAL [18:54:09.733] test
+#> FATAL [19:02:03.830] test
 lg$config(NULL)
 ```
