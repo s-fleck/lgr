@@ -3,7 +3,7 @@ name: r-package-development
 description: R package development with devtools, testthat, and roxygen2. Use when the user is working on an R package, running tests, writing documentation, or building package infrastructure.
 metadata:
   author: "Simon P. Couch (@simonpcouch), Stefan Fleck"
-  version: "1.3.0"
+  version: "2.0.0"
 ---
 
 # R Package Development
@@ -36,7 +36,7 @@ metadata:
 - Place new tests next to similar existing tests.
 - Keep tests minimal with few comments.
 - Prefer specific expectations over `expect_true()` / `expect_false()` for better failure messages.
-- For errors: use `expect_snapshot(error = TRUE)`. For warnings: use `expect_snapshot()`. Do **not** use `expect_error()` or `expect_warning()`.
+- For errors and warnings, use `expect_error()` and `expect_warning()` with `class =` or `regexp =`. Use `expect_snapshot(error = TRUE)` when the full wording or layout of the message matters.
 
 ## Documentation
 

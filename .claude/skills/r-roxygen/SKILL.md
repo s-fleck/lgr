@@ -3,7 +3,7 @@ name: r-roxygen
 description: Roxygen2 documentation conventions for R packages — roxygen block structure, @param/@return/@examples, @rdname and @inheritParams, R6 class docs, NAMESPACE imports, and DESCRIPTION Config/roxygen2 settings. Use when writing or reviewing roxygen comments, documenting a function or exported object, or fixing R CMD check documentation warnings.
 metadata:
   author: Stefan Fleck
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # R roxygen2 Documentation Skill Guide
@@ -245,7 +245,7 @@ For the package-level documentation file (`R/<pkg>-package.R`), use `@keywords i
 
 ```r
 #' @keywords internal
-#' @importFrom glue glue
+#' @import glue
 "_PACKAGE"
 ```
 
@@ -308,10 +308,9 @@ Examples:
 
 roxygen2 has **native support for `R6::R6Class` objects**: fields, active
 bindings, and methods are documented in-line, right next to their definition,
-instead of in one big hand-written block above the class. This package targets
-roxygen2 8.0 and no `Config/roxygen2/r6: false` opt-out is set in
-`DESCRIPTION`, so native R6 handling is active — use it for all R6 classes,
-including when updating existing ones.
+instead of in one big hand-written block above the class. Native R6 handling is
+active unless `DESCRIPTION` sets `Config/roxygen2/r6: FALSE`. Use it for all R6
+classes, including when updating existing ones.
 
 roxygen2 validates that every public method, field, active binding, and method
 argument is documented, and warns on `devtools::document()`/`devtools::check()`
@@ -482,6 +481,6 @@ R6 class, migrate these away rather than adding to them:
 - Do **not** duplicate a parameter's description on every method that shares
   it — rely on the parameter-resolution order in 12.3 (class-level `@param`,
   or `@field`, or the parent class's method) instead of repeating text.
-- Do **not** add `Config/roxygen2/r6: false` to `DESCRIPTION` — that reverts
-  the whole package to legacy (roxygen2 6.x-style) R6 handling and is not
-  set here; don't introduce it without an explicit reason.
+- Do **not** add `Config/roxygen2/r6: FALSE` to `DESCRIPTION` without an
+  explicit reason — it reverts the whole package to legacy (roxygen2
+  6.x-style) R6 handling.
