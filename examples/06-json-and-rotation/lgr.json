@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "appenders": {
+    "console": {
+      "class": "AppenderConsole",
+      "threshold": "info"
+    },
+    "rotating": {
+      "class": "AppenderFileRotating",
+      "threshold": "all",
+      "file": "logs/rotating-demo.log",
+      "size": "1K",
+      "max_backups": 3
+    }
+  },
+  "loggers": {
+    "root": {
+      "threshold": "all",
+      "appenders": ["console", "rotating"]
+    },
+    "glue_logger": {
+      "threshold": "all",
+      "appenders": ["console"],
+      "propagate": false
+    }
+  }
+}

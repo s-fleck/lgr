@@ -1,0 +1,12 @@
+loggers:
+  root:
+    threshold: all
+    appenders:
+      console:
+        class: AppenderConsole
+        layout:
+          class: LayoutJson
+          timestamp_fmt: { ref: "base::as.numeric" }
+    filters:
+      - ref: no_secrets
+    exception_handler: lgr::default_exception_handler

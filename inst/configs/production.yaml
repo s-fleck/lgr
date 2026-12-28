@@ -1,0 +1,42 @@
+# A starting point for real projects: copy this file into your project, adapt it,
+# and apply it once at the start of your script with
+# `lgr::load_config("path/to/production.yaml")`.
+#
+# It logs to the console and to a JSON file, and works without any changes.
+# Environment variables:
+#   LOG_LEVEL: the lowest level that is logged, `info` by default
+#   LOG_FILE:  the path of the JSON file, `application.jsonl` by default
+#
+# A config describes the complete logging state: loggers and settings that are not
+# listed here are reset when the config is applied. See `?lgr::config`.
+version: 1
+
+layouts:
+  text:
+    class: LayoutFormat
+    fmt: "%L [%t] %c - %m"
+  json:
+    class: LayoutJson
+
+appenders:
+  console:
+    class: AppenderConsole
+    layout: text
+
+  # Relative paths refer to the working directory, not to the directory of this
+  # file. The directory of the log file must exist.
+  json_file:
+    class: AppenderFile
+    file: "${LOG_FILE:-application.jsonl}"
+    layout: json
+
+loggers:
+  # Events of all other loggers are passed on to the appenders of the root logger
+  root:
+    threshold: "${LOG_LEVEL:-info}"
+    appenders: [console, json_file]
+
+  # Log only warnings and errors of a package that logs too much. Replace
+  # `noisypkg` with the name of its logger, or remove this entry
+  noisypkg:
+    threshold: warn

@@ -1,4 +1,3 @@
-
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
 # lgr
@@ -28,17 +27,17 @@ Appenders.
 
 ## Features
 
-- *Hierarchical loggers* like in log4j and python logging. This is
+- _Hierarchical loggers_ like in log4j and python logging. This is
   useful if you want to be able to configure logging on a per-package
   basis.
-- An *arbitrary number of appenders* for each logger. A single logger
+- An _arbitrary number of appenders_ for each logger. A single logger
   can write to the console, a logfile, a database, etc… .
 - Support for structured logging. As opposed to many other logging
   packages for R a log event is not just a message with a timestamp, but
   an object that can contain arbitrary data fields. This is useful for
   producing machine readable logs.
-- *Vectorized* logging (so `lgr$fatal(capture.output(iris))` works)
-- Lightning fast *in-memory logs* for interactive use.
+- _Vectorized_ logging (so `lgr$fatal(capture.output(iris))` works)
+- Lightning fast _in-memory logs_ for interactive use.
 - Appenders that write logs to a wide range of destinations:
   - databases (buffered or directly)
   - email or pushbullet
@@ -53,13 +52,13 @@ Appenders.
 
 ## Usage
 
-To log an *event* with with lgr we call `lgr$<logging function>()`.
+To log an _event_ with with lgr we call `lgr$<logging function>()`.
 Unnamed arguments to the logging function are interpreted by
 `sprintf()`. For a way to create loggers that
 [glue](https://glue.tidyverse.org/) instead please refer to the
 vignette.
 
-``` r
+```r
 lgr$fatal("A critical error")
 #> FATAL [11:32:48.843] A critical error
 lgr$error("A less severe error")
@@ -77,7 +76,7 @@ lgr$trace("A finer grained debug message")
 A Logger can have several Appenders. For example, we can add a JSON
 appender to log to a file with little effort.
 
-``` r
+```r
 tf <- tempfile()
 lgr$add_appender(AppenderFile$new(tf, layout = LayoutJson$new()))
 lgr$info("cars has %s rows", nrow(cars))
@@ -91,7 +90,7 @@ text but arbitrary R objects. Not all appenders support structured
 logging perfectly, but JSON does. This way you can create logfiles that
 are machine as well as (somewhat) human readable.
 
-``` r
+```r
 lgr$info("loading %s", "cars", rows = nrow(cars), cols = ncol(cars), vector = c(1, 2, 3))
 #> INFO  [11:32:48.893] loading cars {rows: `50`, cols: `2`, vector: (1, 2, 3)}
 cat(readLines(tf), sep = "\n")
@@ -108,7 +107,7 @@ For more examples please see the package
 lgr is used to govern console output in my shiny based csv editor
 [shed](https://github.com/s-fleck/shed)
 
-``` r
+```r
 # install.packages("remotes")
 remotes::install_github("s-fleck/shed")
 library(shed)
@@ -120,7 +119,7 @@ lgr::threshold("all")
 
 # edit away and watch the rstudio console!
 lgr$info("starting shed")
-shed(iris)  
+shed(iris)
 lgr$info("this will not end up in the log file")
 
 readLines(logfile)
@@ -136,12 +135,6 @@ for several years myself. There has been very little recent development
 because it’s pretty stable and contains (nearly) all planned features.
 
 Notable points that are still planned (without specific ETA):
-
-- Support for config files is heavily experimental and incomplete. This
-  is an important basic feature, but I have not yet found a great way to
-  support this in a generic way. For now, I recommend you come up with
-  your own solution if you need to lgr to work in a production
-  environment that relies on config files.
 
 - Improve the documentation. The documentation should be mostly
   complete, but is not perfect. If there’s something missing or
@@ -190,9 +183,9 @@ Extra appenders via lgrExtra:
 Other extra features:
 
 - [yaml](https://CRAN.R-project.org/package=yaml) for configuring
-  loggers via YAML files (experimental)
+  loggers via YAML files (see `?load_config`)
 - [crayon](https://github.com/r-lib/crayon) for colored console
-  output.  
+  output.
 - [whoami](https://github.com/r-lib/whoami/blob/master/DESCRIPTION) for
   guessing the user name from various sources. You can also set the user
   name manually if you want to use it for logging.
@@ -210,13 +203,13 @@ automated unit tests run by lgr.
 
 You can install lgr from CRAN
 
-``` r
+```r
 install.packages("lgr")
 ```
 
 Or you can install the current development version directly from github
 
-``` r
+```r
 #install.packages("remotes")
 remotes::install_github("s-fleck/lgr")
 ```
