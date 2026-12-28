@@ -334,7 +334,7 @@ prepare_config <- function(x, warn_unavailable = FALSE) {
   if (is.null(res)) {
     stop(ConfigValidationError("The config is empty."))
   }
-  res <- normalize_thresholds(interpolate_config(res))
+  res <- normalize_config_thresholds(interpolate_config(res))
   validate_config_list(res, warn_unavailable = warn_unavailable)
   res
 }
@@ -435,7 +435,13 @@ parse_config_file <- function(file) {
 parse_config_text <- function(text) {
   if (looks_like_json(text)) {
     if (requireNamespace("jsonlite", quietly = TRUE)) {
-      return(simplify_json_arrays(jsonlite::fromJSON(text, simplifyVector = FALSE)))
+      return(tryCatch(
+        simplify_json_arrays(jsonlite::fromJSON(text, simplifyVector = FALSE)),
+        error = function(e) {
+          # YAML mappings can also start with a brace, e.g. `{version: 1}`
+          tryCatch(yaml::read_yaml(text = text), error = function(...) stop(e))
+        }
+      ))
     }
     assert_namespace("yaml")
     return(yaml::read_yaml(text = text))
@@ -537,15 +543,53 @@ config_child_path <- function(path, name, i) {
 
 
 # YAML parsers read an unquoted `off` as `FALSE`, and environment variables often
-# contain uppercase levels
-normalize_thresholds <- function(x) {
+# contain uppercase levels. Only loggers and appenders have thresholds; the same
+# key can be e.g. a custom field of a `FilterInject`.
+normalize_config_thresholds <- function(x) {
   if (!is.list(x)) {
     return(x)
   }
 
-  for (i in seq_along(x)) {
-    is_thr <- isTRUE(names(x)[i] %in% c("threshold", "flush_threshold")) && !is.list(x[[i]])
-    x[i] <- list(if (is_thr) normalize_threshold(x[[i]]) else normalize_thresholds(x[[i]]))
+  x <- modify_element(x, "appenders", normalize_appender_thresholds)
+  modify_element(x, "loggers", function(loggers) {
+    if (!is.list(loggers)) {
+      return(loggers)
+    }
+    lapply(loggers, function(def) {
+      def <- modify_element(def, "threshold", normalize_threshold)
+      modify_element(def, "appenders", normalize_appender_thresholds)
+    })
+  })
+}
+
+
+
+
+# `x` is a single appender definition, or a list of them
+normalize_appender_thresholds <- function(x) {
+  if (!is.list(x)) {
+    return(x)
+  }
+  if (is.null(x[["class"]])) {
+    return(lapply(x, normalize_appender_thresholds))
+  }
+
+  if (is.null(x[["threshold"]])) {
+    # an empty `threshold:` key is the same as none
+    x <- x[names(x) != "threshold"]
+  }
+  x <- modify_element(x, "threshold", normalize_threshold)
+  x <- modify_element(x, "flush_threshold", normalize_threshold)
+  modify_element(x, "appenders", normalize_appender_thresholds)
+}
+
+
+
+
+# apply `f` to the element `name` of `x`, if there is one
+modify_element <- function(x, name, f) {
+  if (is.list(x) && !is.null(x[[name]])) {
+    x[[name]] <- f(x[[name]])
   }
   x
 }
@@ -753,9 +797,7 @@ validate_component_def <- function(def, path, defs, errs, type) {
   }
 
   for (nm in setdiff(names(def), CONFIG_COMPONENT_STRUCTURAL_KEYS)) {
-    if (is_function_ref(def[[nm]])) {
-      validate_function_value(def[[nm]], paste0(path, ".", nm), errs)
-    }
+    validate_function_refs(def[[nm]], paste0(path, ".", nm), errs)
   }
 
   invisible()
@@ -920,6 +962,21 @@ validate_function_value <- function(x, path, errs) {
     ))
   } else {
     errs$add(path, "Expected a reference to a function: `{ ref: \"pkg::name\" }`.")
+  }
+  invisible()
+}
+
+
+
+
+# function references can be nested in the value of an argument, e.g. `colors`
+validate_function_refs <- function(x, path, errs) {
+  if (is_function_ref(x)) {
+    validate_function_value(x, path, errs)
+  } else if (is.list(x)) {
+    for (i in seq_along(x)) {
+      validate_function_refs(x[[i]], config_child_path(path, names(x)[i], i), errs)
+    }
   }
   invisible()
 }
@@ -1218,9 +1275,7 @@ instantiate_component <- function(def, path, resolvers) {
   }
 
   for (nm in setdiff(names(args), CONFIG_COMPONENT_STRUCTURAL_KEYS)) {
-    if (is_function_ref(args[[nm]])) {
-      args[[nm]] <- resolve_function_value(args[[nm]], paste0(path, ".", nm))
-    }
+    args[nm] <- list(resolve_function_refs(args[[nm]], paste0(path, ".", nm)))
   }
 
   # nested components were already constructed above, so their errors only contain
@@ -1335,6 +1390,22 @@ resolve_function_value <- function(x, path) {
 
 
 
+resolve_function_refs <- function(x, path) {
+  if (is_function_ref(x)) {
+    return(resolve_function_value(x, path))
+  }
+
+  if (is.list(x) && !is.object(x)) {
+    for (i in seq_along(x)) {
+      x[i] <- list(resolve_function_refs(x[[i]], config_child_path(path, names(x)[i], i)))
+    }
+  }
+  x
+}
+
+
+
+
 get0_R6Class <- function(x) {
   get0_config_object(x, R6::is.R6Class, "constructor")
 }
@@ -1359,14 +1430,18 @@ get0_config_object <- function(x, predicate, what) {
   }
 
   parts <- strsplit(x, "::", fixed = TRUE)[[1]]
+  name <- parts[[length(parts)]]
   if (length(parts) == 2L) {
     load_config_namespace(parts[[1]], paste0(what, " '", x, "'"))
     envs <- list(asNamespace(parts[[1]]))
   } else {
-    envs <- list(asNamespace("lgr"), baseenv(), globalenv())
+    envs <- list(baseenv(), globalenv())
+    # internal functions of lgr must not mask functions of the user
+    if (name %in% getNamespaceExports("lgr")) {
+      envs <- c(asNamespace("lgr"), envs)
+    }
   }
 
-  name <- parts[[length(parts)]]
   for (env in envs) {
     res <- get0(name, envir = env, inherits = FALSE)
     if (predicate(res)) {

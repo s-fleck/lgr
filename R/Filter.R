@@ -292,7 +292,8 @@ standardize_filters_list <- function(x){
   if (is.null(x))
     return(list())
 
-  if (is_filter(x))
+  # in a plain list, `filter` is just the name of one of the filters
+  if (is_filter(x) && !(is.list(x) && !is.object(x)))
     return(list(x))
 
   assert(

@@ -113,11 +113,12 @@ use_skill <- function(
 
   dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
 
-  file.copy(
+  success <- suppressWarnings(file.copy(
     system.file("skills", "SKILL.md", package = "lgr"),
     dest,
     overwrite = TRUE
-  )
+  ))
+  assert(isTRUE(success), "Could not write the lgr skill file to '", dest, "'")
 
   message("Installed lgr skill file to '", dest, "'")
   invisible(TRUE)

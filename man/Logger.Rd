@@ -432,7 +432,8 @@ from a YAML/JSON file or an equivalent \code{list}.
       \item{\code{cfg}}{\itemize{
 \item \code{NULL} to reset the Logger to its unconfigured state; or
 \item a named \code{list} with any or all of the elements \code{appenders},
-\code{threshold}, \code{filters}, \code{propagate} and \code{exception_handler}.
+\code{threshold}, \code{filters}, \code{propagate} and \code{exception_handler}. \code{NULL}
+elements are the same as missing ones.
 }}
     }
     \if{html}{\out{</div>}}

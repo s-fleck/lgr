@@ -129,3 +129,17 @@ test_that("the active RStudio document is only used as last resort", {
   local_mocked_bindings(get_current_scriptfile_source = function() NULL, .package = "lgr")
   expect_identical(get_current_scriptfile(), "open.R")
 })
+
+
+test_that("spaces in script paths are decoded", {
+  for (exe in c("R", "Rscript")) {
+    local_mocked_bindings(
+      commandArgs = function(trailingOnly = FALSE) {
+        if (trailingOnly) character(0) else c(exe, "--no-echo", "--file=my~+~script.R")
+      },
+      .package = "base"
+    )
+    f <- if (exe == "R") get_current_scriptfile_r else get_current_scriptfile_rscript
+    expect_identical(f(), "my script.R")
+  }
+})

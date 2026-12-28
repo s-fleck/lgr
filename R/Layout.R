@@ -55,6 +55,8 @@ Layout <- R6::R6Class(
     #'   `excluded_fields` field.
     #' @returns The Layout object, invisibly (for chaining).
     set_excluded_fields = function(x){
+      # YAML/JSON parsers return an empty array as `list()`
+      if (identical(x, list())) x <- character(0)
       assert(is.null(x) || is.character(x))
       private$.excluded_fields <- x
       invisible(self)

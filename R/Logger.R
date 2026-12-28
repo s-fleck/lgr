@@ -438,7 +438,8 @@ Logger <- R6::R6Class(
     #' @param cfg
     #' * `NULL` to reset the Logger to its unconfigured state; or
     #' * a named `list` with any or all of the elements `appenders`,
-    #'   `threshold`, `filters`, `propagate` and `exception_handler`.
+    #'   `threshold`, `filters`, `propagate` and `exception_handler`. `NULL`
+    #'   elements are the same as missing ones.
     config = function(
       cfg = NULL
     ) {
@@ -473,10 +474,13 @@ Logger <- R6::R6Class(
         paste(setdiff(names(cfg), known), collapse = ", ")
       )
 
+      cfg <- cfg[!vapply(cfg, is.null, logical(1))]
+
       # fail before the logger is changed
       if (!is.null(cfg$threshold)) standardize_threshold(cfg$threshold)
       standardize_appenders_list(cfg$appenders)
       standardize_filters_list(cfg$filters)
+      assert(is.null(cfg$propagate) || is_scalar_bool(cfg$propagate))
       assert(is.null(cfg$exception_handler) || is.function(cfg$exception_handler))
 
       self$config(NULL)

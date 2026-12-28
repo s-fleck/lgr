@@ -1,5 +1,5 @@
 ---
-name: lgr-glue-package-usage
+name: lgr
 description: "Use when adding, refactoring, or reviewing package logging in R with lgr and LoggerGlue: package-level lg setup, structured fields, level selection, and error logging."
 ---
 
@@ -119,10 +119,10 @@ Assert on behavior, not on console side effects: attach an `AppenderBuffer`, rai
 capture_lg_records <- function(code) {
   app <- lgr::AppenderBuffer$new(buffer_size = 100L)
   lg$add_appender(app, name = "test_buffer")
-  old_threshold <- lg$threshold
   lg$set_threshold("trace")
   on.exit(
-    { lg$remove_appender("test_buffer"); lg$set_threshold(old_threshold) },
+    # NULL: inherit the threshold of the parent logger again
+    { lg$remove_appender("test_buffer"); lg$set_threshold(NULL) },
     add = TRUE
   )
   force(code)
@@ -140,6 +140,7 @@ expect_true(any(vapply(
 )))
 ```
 
+- If the package sets its own threshold for `lg`, restore that value instead of `NULL`.
 - Always restore the threshold and remove the buffer appender via `on.exit()`/`withr::defer()`, even on failure.
 - Mute inherited console appenders the same way if the suite must stay silent.
 

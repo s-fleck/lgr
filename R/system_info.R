@@ -65,7 +65,7 @@ get_current_scriptfile_r <- function() {
   # If multiple --file arguments are given, R uses the last one
   res <- utils::tail(res[res != ""], 1)
   if (length(res) > 0) {
-    return(res)
+    return(decode_file_arg(res))
   }
 
   NULL
@@ -87,10 +87,18 @@ get_current_scriptfile_rscript <- function() {
 
   res <- utils::tail(res[res != ""], 1)
   if (length(res) > 0) {
-    return(res)
+    return(decode_file_arg(res))
   }
 
   NULL
+}
+
+
+
+
+# on Linux and macOS, R replaces spaces in its command line arguments
+decode_file_arg <- function(x) {
+  gsub("~+~", " ", x, fixed = TRUE)
 }
 
 

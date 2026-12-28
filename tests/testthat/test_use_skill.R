@@ -221,3 +221,17 @@ test_that("use_skill: a new dot directory is not mistaken for a file", {
   suppressMessages(use_skill(path = ".claude"))
   expect_true(file.exists(".claude/SKILL.md"))
 })
+
+
+test_that("use_skill: fails if the file cannot be written", {
+  withr::local_dir(withr::local_tempdir())
+  file.create("blocker")
+  expect_error(use_skill(path = "blocker/sub/SKILL.md"), "Could not write")
+})
+
+
+test_that("the name of the skill matches the directory that it is installed to", {
+  skill <- readLines(system.file("skills", "SKILL.md", package = "lgr"))
+  dirs <- vapply(skill_registry(), function(x) basename(dirname(x$path)), character(1))
+  expect_identical(unique(unname(dirs)), sub("^name: ", "", grep("^name: ", skill, value = TRUE)[[1]]))
+})
