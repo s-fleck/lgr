@@ -76,8 +76,8 @@ analyse <- function(){
 }
 
 analyse()
-#> ERROR [08:28:05.373] an error with forced custom 'type'-field {type: `analysis`}
+#> ERROR [16:15:24.487] an error with forced custom 'type'-field {type: `analysis`}
 lg$error("an normal error")
-#> ERROR [08:28:05.378] an normal error
+#> ERROR [16:15:24.509] an normal error
 lg$config(NULL)  # reset config
 ```

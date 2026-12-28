@@ -71,6 +71,10 @@ threshold of the root logger is reset to <code>info</code>.</p></li>
 if that is intended.</p></li>
 </ul><p>Existing logger objects are only reconfigured, never replaced, so references
 to them (such as the <code>lg</code> object of a package) stay valid.</p>
+<p>Appenders that are replaced are flushed, so that buffered events are written
+before <code><a href="load_config.html">load_config()</a></code> returns. This does not apply to appenders with
+<code>flush_on_exit: false</code>. If an appender cannot be flushed, there is a warning, and
+the new config is applied nevertheless.</p>
 <p>Applying a second config replaces the first one. To combine several configs,
 for example a default and one per environment, merge them as <span style="R">R</span> lists (e.g.
 with <code><a href="https://rdrr.io/r/utils/modifyList.html" class="external-link">utils::modifyList()</a></code> or the <span class="pkg">config</span> package) and pass the result to
@@ -103,7 +107,21 @@ has no effect on configs. To change the level of a config from outside, use
 component definition.</p></li>
 <li><p><code>loggers</code>: a mapping from logger name to logger definition. <code>root</code> is the root
 logger, names separated by <code>/</code>, such as <code>app/db</code>, are its descendants.</p></li>
+<li><p><code>$schema</code>: the JSON Schema for editors, see <code><a href="config_schema_file.html">config_schema_file()</a></code>. It is
+ignored by lgr.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="example-configs">Example configs<a class="anchor" aria-label="anchor" href="#example-configs"></a></h2>
+
+
+<p>lgr comes with example configs in the directory
+<code>system.file("configs", package = "lgr")</code>:</p><ul><li><p><code>minimal.yaml</code>: the smallest useful config, for a first try.</p></li>
+<li><p><code>production.yaml</code>: a starting point for real projects that logs to the console
+and to a JSON file.</p></li>
+<li><p><code>advanced.yaml</code>: toggles, functions and injected values.</p></li>
+</ul><p>To copy one into your project, use
+<code>file.copy(system.file("configs", "production.yaml", package = "lgr"), "logging.yaml")</code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="loggers">Loggers<a class="anchor" aria-label="anchor" href="#loggers"></a></h2>
 
@@ -113,9 +131,11 @@ and <code>exception_handler</code>. <code>appenders</code> and <code>filters</co
 definition, or a list or mapping of these.</p>
 <p>Use <code>threshold: off</code> to silence a logger. YAML reads an unquoted <code>off</code> as
 <code>false</code>, so lgr treats <code>false</code> as <code>off</code> for every <code>threshold</code> and
-<code>flush_threshold</code> in a config.</p>
+<code>flush_threshold</code> in a config. Names of log levels are accepted in any case, so
+that <code>threshold: ${LOG_LEVEL:-info}</code> also works if <code>LOG_LEVEL</code> is <code>DEBUG</code>.</p>
 <p>Whether a logger is a <a href="LoggerGlue.html">LoggerGlue</a> is not part of the config, but decided by the
-code that logs. If a config is applied before a package calls
+code that logs, because the class must match how the log messages are written
+(<code>"{x}"</code> or <code>"%s"</code>). If a config is applied before a package calls
 <code><a href="get_logger.html">get_logger_glue()</a></code>, the logger keeps the settings from the config.</p>
     </div>
     <div class="section level2">
@@ -125,7 +145,9 @@ code that logs. If a config is applied before a package calls
 <p>A component definition is a mapping with a <code>class</code>, such as <code>AppenderConsole</code>.
 The remaining keys are passed on as arguments to the constructor of that class.
 For classes from other packages, use <code>pkg::Class</code> (e.g.
-<code>lgrExtra::AppenderDynatrace</code>), so that the package is loaded if necessary.</p>
+<code>lgrExtra::AppenderDynatrace</code>), so that the package is loaded if necessary.
+Classes without <code>pkg::</code> are only looked up in lgr, base R and the global
+environment, even if other packages are attached.</p>
 <p>For appenders with a buffer, <code>flush_threshold</code> is the level that triggers
 flushing. Use <code>flush_threshold: off</code> or leave the value empty to disable flushing
 by level. If the key is left out, the default of the appender applies.</p>
@@ -138,13 +160,25 @@ to toggle appenders: <code>enabled: ${METRICS_ENABLED:-false}</code>. The other
 environment variables that a disabled component refers to do not have to be set.</p>
     </div>
     <div class="section level2">
+    <h2 id="relative-paths">Relative paths<a class="anchor" aria-label="anchor" href="#relative-paths"></a></h2>
+
+
+<p>Relative paths refer to the working directory, not to the directory of the config
+file. <a href="AppenderFile.html">AppenderFile</a> uses the path as it is given for every write, so a relative
+path follows the working directory at the time of writing, also after a later
+<code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd()</a></code>. Use absolute paths if the working directory may change or is not known,
+for example in scheduled jobs. The directory of a log file must exist.</p>
+    </div>
+    <div class="section level2">
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
 
 
-<p>Functions are given by name: <code>{ ref: name }</code> or <code>{ ref: "pkg::name" }</code>. This works
-for filters, <code>exception_handler</code> and all constructor arguments of components
-(e.g. <code>transform_event</code> of <a href="LayoutJson.html">LayoutJson</a>). For <code>exception_handler</code>, the name
-alone is enough. For filters, a name alone refers to an entry of the section
+<p>Functions are given by name: <code>{ ref: name }</code> or <code>{ ref: "pkg::name" }</code>. Like
+classes, functions without <code>pkg::</code> are only looked up in lgr, base R and the global
+environment.</p>
+<p>This works for filters, <code>exception_handler</code> and all constructor arguments of
+components (e.g. <code>transform_event</code> of <a href="LayoutJson.html">LayoutJson</a>). For <code>exception_handler</code>, the
+name alone is enough. For filters, a name alone refers to an entry of the section
 <code>filters</code>, and for constructor arguments it is an ordinary string. If a config is
 supplied as an <span style="R">R</span> <code>list</code>, it can also contain functions.</p>
 <p>A mapping is only treated as a function if <code>ref</code> is its only key.</p>
@@ -159,6 +193,9 @@ of a variable, it is converted to a number or boolean if possible, so that
 <code>size: ${SIZE}</code> behaves like <code>size: 1048576</code>. Numbers that would be changed by
 the conversion (e.g. <code>0012</code> or <code>2026.10</code>) stay <code>character</code>. Substituted values are
 not interpolated again.</p>
+<p>The conversion also applies if the variable is quoted: <code>"${ID}"</code> becomes a number if
+<code>ID</code> is <code>12345</code>. If you need a string, add text to the variable (e.g. <code>./${FILE}</code>),
+or supply the config as an <span style="R">R</span> <code>list</code> that contains <code>Sys.getenv("ID")</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="security">Security<a class="anchor" aria-label="anchor" href="#security"></a></h2>
@@ -195,7 +232,7 @@ not run a script from.</p>
 <span class="r-in"><span>  <span class="va">lgr</span><span class="op">$</span><span class="fu">info</span><span class="op">(</span><span class="st">"hello"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="get_logger.html">get_logger</a></span><span class="op">(</span><span class="st">"noisy"</span><span class="op">)</span><span class="op">$</span><span class="fu">fatal</span><span class="op">(</span><span class="st">"this is not logged"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INFO  [08:28:10.262] hello</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INFO  [16:15:30.132] hello</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># reset to default config</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="get_logger.html">get_logger</a></span><span class="op">(</span><span class="st">"noisy"</span><span class="op">)</span><span class="op">$</span><span class="fu">config</span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span></span>

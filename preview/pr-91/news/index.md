@@ -12,14 +12,20 @@
   layouts, filters and appenders, environment variables
   (`${VAR:-default}`), functions by name (`ref:`), disabling components
   with `enabled: false`, and `off` for every `threshold` and
-  `flush_threshold`. See
-  [`?config`](https://s-fleck.github.io/lgr/reference/config.md)
+  `flush_threshold`. Buffered events of replaced appenders are written
+  before the function returns. See
+  [`?config`](https://s-fleck.github.io/lgr/reference/config.md), which
+  also lists the example configs that come with lgr, such as
+  `production.yaml`
 
 - **Config:** Add
   [`validate_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
-  to check a config without applying it, and
+  to check a config without applying it, including whether all classes
+  and their arguments exist, and
   [`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md)
-  for a JSON Schema that editors can use
+  for a JSON Schema that editors can use. The schema is also published
+  on the pkgdown site, and configs can refer to it with the key
+  `$schema`
 
 - **Docs:** Add a SKILL.md documenting how to use lgr in R packages, and
   [`use_skill()`](https://s-fleck.github.io/lgr/reference/use_skill.md)
@@ -76,6 +82,11 @@
   [`basic_config()`](https://s-fleck.github.io/lgr/reference/basic_config.md)
   without a `threshold`. Use `threshold: ${LOG_LEVEL:-info}` to change
   the level of a config from outside
+
+### Removed
+
+- **Config:** Remove the example config `recommended.yaml`. Use
+  `production.yaml` as a starting point instead
 
 ### Fixed
 

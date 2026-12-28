@@ -41,8 +41,28 @@ config,
 [`basic_config()`](https://s-fleck.github.io/lgr/reference/basic_config.md)
 only resets the root logger.
 
-A config is checked before it is applied. If it is not valid, no logger
-is modified.
+If a config is not valid or cannot be loaded for another reason, no
+logger is modified. However, files of appenders may already have been
+created at that point.
+
+## What is checked
+
+`validate_config()` checks the structure of a config, thresholds,
+references to named components, whether all classes exist, and whether
+their constructors have the given arguments. It does not create any
+components, so it does not open files or connections. Disabled
+components are not checked.
+
+Only `load_config()` finds invalid values of arguments, such as a
+directory that does not exist, and references to functions that do not
+exist.
+
+To check the classes, `validate_config()` loads the packages that they
+belong to. If a package cannot be loaded, there is a warning and its
+classes are not checked; `load_config()` fails in that case. Classes
+that are defined in a script are only found if they exist in the global
+environment of the session that calls `validate_config()`, which is
+usually not the case in a CI pipeline.
 
 ## Examples
 
@@ -59,7 +79,7 @@ cfg <- list(
 validate_config(cfg)
 load_config(cfg)
 lgr$warn("a warning")
-#> WARN  [08:28:11.791] a warning
+#> WARN  [16:15:31.711] a warning
 
 # apply the default config, or else basic_config()
 load_config()

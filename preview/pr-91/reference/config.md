@@ -30,6 +30,13 @@ before.
 Existing logger objects are only reconfigured, never replaced, so
 references to them (such as the `lg` object of a package) stay valid.
 
+Appenders that are replaced are flushed, so that buffered events are
+written before
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+returns. This does not apply to appenders with `flush_on_exit: false`.
+If an appender cannot be flushed, there is a warning, and the new config
+is applied nevertheless.
+
 Applying a second config replaces the first one. To combine several
 configs, for example a default and one per environment, merge them as R
 lists (e.g. with
@@ -75,6 +82,25 @@ optional:
   the root logger, names separated by `/`, such as `app/db`, are its
   descendants.
 
+- `$schema`: the JSON Schema for editors, see
+  [`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md).
+  It is ignored by lgr.
+
+## Example configs
+
+lgr comes with example configs in the directory
+`system.file("configs", package = "lgr")`:
+
+- `minimal.yaml`: the smallest useful config, for a first try.
+
+- `production.yaml`: a starting point for real projects that logs to the
+  console and to a JSON file.
+
+- `advanced.yaml`: toggles, functions and injected values.
+
+To copy one into your project, use
+`file.copy(system.file("configs", "production.yaml", package = "lgr"), "logging.yaml")`.
+
 ## Loggers
 
 A logger definition supports `threshold`, `appenders`, `filters`,
@@ -83,12 +109,15 @@ name, a component definition, or a list or mapping of these.
 
 Use `threshold: off` to silence a logger. YAML reads an unquoted `off`
 as `false`, so lgr treats `false` as `off` for every `threshold` and
-`flush_threshold` in a config.
+`flush_threshold` in a config. Names of log levels are accepted in any
+case, so that `threshold: ${LOG_LEVEL:-info}` also works if `LOG_LEVEL`
+is `DEBUG`.
 
 Whether a logger is a
 [LoggerGlue](https://s-fleck.github.io/lgr/reference/LoggerGlue.md) is
-not part of the config, but decided by the code that logs. If a config
-is applied before a package calls
+not part of the config, but decided by the code that logs, because the
+class must match how the log messages are written (`"{x}"` or `"%s"`).
+If a config is applied before a package calls
 [`get_logger_glue()`](https://s-fleck.github.io/lgr/reference/get_logger.md),
 the logger keeps the settings from the config.
 
@@ -98,7 +127,9 @@ A component definition is a mapping with a `class`, such as
 `AppenderConsole`. The remaining keys are passed on as arguments to the
 constructor of that class. For classes from other packages, use
 `pkg::Class` (e.g. `lgrExtra::AppenderDynatrace`), so that the package
-is loaded if necessary.
+is loaded if necessary. Classes without `pkg::` are only looked up in
+lgr, base R and the global environment, even if other packages are
+attached.
 
 For appenders with a buffer, `flush_threshold` is the level that
 triggers flushing. Use `flush_threshold: off` or leave the value empty
@@ -115,9 +146,23 @@ can be used to toggle appenders: `enabled: ${METRICS_ENABLED:-false}`.
 The other environment variables that a disabled component refers to do
 not have to be set.
 
+## Relative paths
+
+Relative paths refer to the working directory, not to the directory of
+the config file.
+[AppenderFile](https://s-fleck.github.io/lgr/reference/AppenderFile.md)
+uses the path as it is given for every write, so a relative path follows
+the working directory at the time of writing, also after a later
+[`setwd()`](https://rdrr.io/r/base/getwd.html). Use absolute paths if
+the working directory may change or is not known, for example in
+scheduled jobs. The directory of a log file must exist.
+
 ## Functions
 
 Functions are given by name: `{ ref: name }` or `{ ref: "pkg::name" }`.
+Like classes, functions without `pkg::` are only looked up in lgr, base
+R and the global environment.
+
 This works for filters, `exception_handler` and all constructor
 arguments of components (e.g. `transform_event` of
 [LayoutJson](https://s-fleck.github.io/lgr/reference/LayoutJson.md)).
@@ -137,6 +182,11 @@ boolean if possible, so that `size: ${SIZE}` behaves like
 `size: 1048576`. Numbers that would be changed by the conversion (e.g.
 `0012` or `2026.10`) stay `character`. Substituted values are not
 interpolated again.
+
+The conversion also applies if the variable is quoted: `"${ID}"` becomes
+a number if `ID` is `12345`. If you need a string, add text to the
+variable (e.g. `./${FILE}`), or supply the config as an R `list` that
+contains `Sys.getenv("ID")`.
 
 ## Security
 
@@ -175,7 +225,7 @@ if (requireNamespace("yaml")) {
   lgr$info("hello")
   get_logger("noisy")$fatal("this is not logged")
 }
-#> INFO  [08:28:10.262] hello
+#> INFO  [16:15:30.132] hello
 
 # reset to default config
 get_logger("noisy")$config(NULL)

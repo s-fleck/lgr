@@ -74,8 +74,8 @@ analyse <- function(){
 }
 
 analyse()
-#> INFO  [08:28:05.217] an error with forced log level INFO
+#> INFO  [16:15:24.315] an error with forced log level INFO
 lg$error("an normal error")
-#> ERROR [08:28:05.218] an normal error
+#> ERROR [16:15:24.316] an normal error
 lg$config(NULL)  # reset config
 ```

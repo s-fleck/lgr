@@ -81,8 +81,24 @@ the option <code>lgr.default_config</code> or else the environment variable
 <code>LGR_DEFAULT_CONFIG</code>. If there is none, it calls <code><a href="basic_config.html">basic_config()</a></code>, so that the
 same script can run on a machine without a config. Unlike a config,
 <code><a href="basic_config.html">basic_config()</a></code> only resets the root logger.</p>
-<p>A config is checked before it is applied. If it is not valid, no logger is
-modified.</p>
+<p>If a config is not valid or cannot be loaded for another reason, no logger is
+modified. However, files of appenders may already have been created at that point.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="what-is-checked">What is checked<a class="anchor" aria-label="anchor" href="#what-is-checked"></a></h2>
+
+
+<p><code>validate_config()</code> checks the structure of a config, thresholds, references to
+named components, whether all classes exist, and whether their constructors have
+the given arguments. It does not create any components, so it does not open files
+or connections. Disabled components are not checked.</p>
+<p>Only <code>load_config()</code> finds invalid values of arguments, such as a directory that
+does not exist, and references to functions that do not exist.</p>
+<p>To check the classes, <code>validate_config()</code> loads the packages that they belong to.
+If a package cannot be loaded, there is a warning and its classes are not checked;
+<code>load_config()</code> fails in that case. Classes that are defined in a script
+are only found if they exist in the global environment of the session that calls
+<code>validate_config()</code>, which is usually not the case in a CI pipeline.</p>
     </div>
 
     <div class="section level2">
@@ -99,7 +115,7 @@ modified.</p>
 <span class="r-in"><span><span class="fu">validate_config</span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">load_config</span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">lgr</span><span class="op">$</span><span class="fu">warn</span><span class="op">(</span><span class="st">"a warning"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> WARN  [08:28:11.791] a warning</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> WARN  [16:15:31.711] a warning</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># apply the default config, or else basic_config()</span></span></span>
 <span class="r-in"><span><span class="fu">load_config</span><span class="op">(</span><span class="op">)</span></span></span>
