@@ -2,6 +2,8 @@
 
 ## lgr (development version)
 
+## lgr 0.6.0 (2026-12-28)
+
 ### Added
 
 - **Config:** Add
@@ -33,7 +35,7 @@
   (auto-detecting `.claude/`, `.cursor/`, `.codex/`, and other supported
   presets, or accepting an explicit `agent`/`path`)
 
-- **Docs:** Complete rewrite of the code documentation and update ro
+- **Docs:** Complete rewrite of the code documentation and update to
   roxygen2 8.0
 
 - **Docs:** Refresh the pkgdown site: update the CI workflow to match

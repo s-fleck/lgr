@@ -297,14 +297,14 @@ event <- LogEvent$new(
 
 lo <- LayoutJson$new()
 lo$format_event(event)
-#> {"level":200,"timestamp":"2026-12-28 20:25:07","logger":"dummy logger","caller":null,"msg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
+#> {"level":200,"timestamp":"2026-12-28 20:27:03","logger":"dummy logger","caller":null,"msg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
 
 lo <- LayoutJson$new(
   transform_event_names = toupper,
   excluded_fields = c("RAWMSG", "CALLER"))
 
 lo$format_event(event)
-#> {"LEVEL":200,"TIMESTAMP":"2026-12-28 20:25:07","LOGGER":"dummy logger","MSG":"a test message","CUSTOM_FIELD":"LayoutJson can handle arbitrary fields"} 
+#> {"LEVEL":200,"TIMESTAMP":"2026-12-28 20:27:03","LOGGER":"dummy logger","MSG":"a test message","CUSTOM_FIELD":"LayoutJson can handle arbitrary fields"} 
 
 lo <- LayoutJson$new(
   transform_event = function(e) {
@@ -316,5 +316,5 @@ lo <- LayoutJson$new(
   excluded_fields = c("RAWMSG", "CALLER"))
 
 lo$format_event(event)
-#> {"level":200,"timestamp":"Mon Dec 28 20:25:07 2026","logger":"dummy logger","caller":null,"msg":"A TEST MESSAGE","rawMsg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
+#> {"level":200,"timestamp":"Mon Dec 28 20:27:03 2026","logger":"dummy logger","caller":null,"msg":"A TEST MESSAGE","rawMsg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
 ```

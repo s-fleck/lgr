@@ -179,7 +179,7 @@ lg <- get_logger("test")$
 
 lg$appenders[[1]]$set_layout(LayoutGlue$new())
 lg$fatal("test")
-#> FATAL [2026-12-28 20:25:07.326601] test
+#> FATAL [2026-12-28 20:27:03.449472] test
 
 
 # All fields of the LogEvent are available, even custom ones

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lgr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.2.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,17 +40,20 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="lgr-development-version">lgr (development version)<a class="anchor" aria-label="anchor" href="#lgr-development-version"></a></h2>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.0" id="lgr-060-2026-12-28">lgr 0.6.0 (2026-12-28)<a class="anchor" aria-label="anchor" href="#lgr-060-2026-12-28"></a></h2>
 <div class="section level3">
-<h3 id="added-development-version">Added<a class="anchor" aria-label="anchor" href="#added-development-version"></a></h3>
+<h3 id="added-0-6-0">Added<a class="anchor" aria-label="anchor" href="#added-0-6-0"></a></h3>
 <ul><li><p><strong>Config:</strong> Add <code><a href="../reference/load_config.html">load_config()</a></code> to configure all loggers from a YAML or JSON file, a string or a <code>list</code>. The config describes the complete logging state: loggers and settings that it does not contain are reset. It supports reusable layouts, filters and appenders, environment variables (<code>${VAR:-default}</code>), functions by name (<code>ref:</code>), disabling components with <code>enabled: false</code>, and <code>off</code> for every <code>threshold</code> and <code>flush_threshold</code>. Buffered events of replaced appenders are written before the function returns. See <code><a href="../reference/config.html">?config</a></code>, which also lists the example configs that come with lgr, such as <code>production.yaml</code></p></li>
 <li><p><strong>Config:</strong> Add <code><a href="../reference/load_config.html">validate_config()</a></code> to check a config without applying it, including whether all classes and their arguments exist, and <code><a href="../reference/config_schema_file.html">config_schema_file()</a></code> for a JSON Schema that editors can use. The schema is also published on the pkgdown site, and configs can refer to it with the key <code>$schema</code></p></li>
 <li><p><strong>Docs:</strong> Add a SKILL.md documenting how to use lgr in R packages, and <code><a href="../reference/use_skill.html">use_skill()</a></code> to install it into a project’s coding-agent config directory (auto-detecting <code>.claude/</code>, <code>.cursor/</code>, <code>.codex/</code>, and other supported presets, or accepting an explicit <code>agent</code>/<code>path</code>)</p></li>
-<li><p><strong>Docs:</strong> Complete rewrite of the code documentation and update ro roxygen2 8.0</p></li>
+<li><p><strong>Docs:</strong> Complete rewrite of the code documentation and update to roxygen2 8.0</p></li>
 <li><p><strong>Docs:</strong> Refresh the pkgdown site: update the CI workflow to match the current r-lib/actions template (newer action versions, SHA-pinned deploy action), regenerate favicons, review the reference index for completeness, and add per-pull-request preview site deployments with an auto-updating PR comment linking to the preview</p></li>
 <li><p><strong>Filter:</strong> Add <code>FilterInjectSystemInfo</code>, a <code>FilterInject</code> subclass that automatically injects standard runtime metadata (<code>hostName</code>, <code>rVersion</code>, <code>containerId</code> when running in Docker, <code>scriptFile</code> when determinable) into every log event once at construction time, in addition to any custom values supplied via <code>...</code>/<code>.list</code></p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="changed-development-version">Changed<a class="anchor" aria-label="anchor" href="#changed-development-version"></a></h3>
+<h3 id="changed-0-6-0">Changed<a class="anchor" aria-label="anchor" href="#changed-0-6-0"></a></h3>
 <ul><li><p><strong>Breaking:</strong> Replace the experimental config file formats with a single documented one. Put settings under <code>loggers: {root: {...}}</code> instead of <code>Logger:</code>, and replace implicit <code>ClassName:</code> keys with an explicit <code>class:</code> key (e.g. <code>AppenderConsole: {threshold: info}</code> becomes <code>{class: AppenderConsole, threshold: info}</code>). See <code><a href="../articles/lgr.html">vignette("lgr", package = "lgr")</a></code> for a migration guide</p></li>
 <li><p><strong>Breaking:</strong> Restrict <code>Logger$config()</code> to <code>NULL</code> and plain lists of settings for a single logger. Use <code><a href="../reference/load_config.html">load_config()</a></code> for config files, YAML/JSON strings and lists that describe several loggers, e.g. <code>load_config("config.yaml")</code> instead of <code>lgr$config("config.yaml")</code></p></li>
 <li><p><strong>Breaking:</strong> Apply the default config (<code>LGR_DEFAULT_CONFIG</code>, <code>lgr.default_config</code>) only when <code><a href="../reference/load_config.html">load_config()</a></code> is called without arguments, and not when lgr is loaded. <strong>Add <code><a href="../reference/load_config.html">lgr::load_config()</a></code> to the start of scripts that rely on a default config, otherwise it is ignored.</strong> In return, default configs can use appenders from packages that depend on lgr, such as lgrExtra, and a broken default config is an error instead of a warning</p></li>
@@ -58,12 +61,12 @@
 <li><p><strong>Dependencies:</strong> Require R &gt;= 3.6.0, like the current version of R6</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="removed-development-version">Removed<a class="anchor" aria-label="anchor" href="#removed-development-version"></a></h3>
+<h3 id="removed-0-6-0">Removed<a class="anchor" aria-label="anchor" href="#removed-0-6-0"></a></h3>
 <ul><li>
 <strong>Config:</strong> Remove the example config <code>recommended.yaml</code>. Use <code>production.yaml</code> as a starting point instead</li>
 </ul></div>
 <div class="section level3">
-<h3 id="fixed-development-version">Fixed<a class="anchor" aria-label="anchor" href="#fixed-development-version"></a></h3>
+<h3 id="fixed-0-6-0">Fixed<a class="anchor" aria-label="anchor" href="#fixed-0-6-0"></a></h3>
 <ul><li><p><strong>Config:</strong> Fix <code>LGR_DEFAULT_THRESHOLD</code> rejecting level names such as <code>debug</code>, and lgr failing to load if the option <code>lgr.default_threshold</code> is invalid</p></li>
 <li><p><strong>Docs:</strong> Remove the <code>agent-docs/</code> folder, which R CMD check flagged as a non-standard top-level directory; the changelog and release conventions now live in the coding-agent skills</p></li>
 <li><p><strong>Appender:</strong> Fix <code>$remove_appenders()</code> removing the wrong appenders when removing multiple indices at once (thx <a href="https://github.com/m-muecke" class="external-link">@m-muecke</a>)</p></li>
