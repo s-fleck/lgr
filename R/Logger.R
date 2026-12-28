@@ -90,18 +90,7 @@
 #'
 #' lg$config(NULL)  # resets logger to unconfigured state
 #'
-#' # Via YAML
-#' cfg <- "
-#' Logger:
-#'   threshold: error
-#'   propagate: false
-#'   appenders:
-#'     AppenderConsole:
-#'       threshold: info
-#' "
-#'
-#' lg$config(cfg)
-#' lg$config(NULL)
+#' # Use load_config() to configure all loggers with a config file, see ?config
 NULL
 
 
@@ -150,13 +139,14 @@ Logger <- R6::R6Class(
       exception_handler = default_exception_handler,
       propagate = TRUE,
       replace_empty = "<NULL>"
-    ){
+    ) {
       # fields
       # threshold must be set *after* the logging functions have been initalized
-      if (identical(name, "(unnamed logger)")){
+      if (identical(name, "(unnamed logger)")) {
         warning(
           "When creating a new Logger, you should assign it a unique `name`. ",
-          "Please see ?Logger for more infos.", call. = FALSE
+          "Please see ?Logger for more infos.",
+          call. = FALSE
         )
       }
 
@@ -172,7 +162,6 @@ Logger <- R6::R6Class(
 
       invisible(self)
     },
-
 
     #' @description Log an event.
     #'
@@ -200,52 +189,40 @@ Logger <- R6::R6Class(
       ...,
       timestamp = Sys.time(),
       caller = get_caller(-7)
-    ){
-      if (identical(get("threshold", envir = self), 0L))  return(invisible())
-      LOG_CALL <- sys.call(-1L)  # for error reporting
+    ) {
+      if (identical(get("threshold", envir = self), 0L)) {
+        return(invisible())
+      }
+      LOG_CALL <- sys.call(-1L) # for error reporting
 
-      tryCatch({
-        # preconditions
-        level <- standardize_log_levels(level)
-        assert(
-          identical(length(unique(level)), 1L),
-          "Can only utilize vectorized logging if log level is the same for all entries"
-        )
-
-        # Check if LogEvent should be created
-        if (
-          isTRUE(level[[1]] > get("threshold", envir = self)) ||
-          isTRUE(getOption("lgr.logging_suspended"))
-        ){
-          return(invisible(msg))
-        }
-
-        # init
-        if (inherits(msg, "condition")){
-          msg <- conditionMessage(msg)
-        } else {
-          msg <- as.character(msg)
-        }
-
-        force(caller)
-        rawMsg <- msg
-
-        if (missing(...)){
-          vals <- list(
-            logger = self,
-            level = level,
-            timestamp = timestamp,
-            caller = caller,
-            msg = msg,
-            rawMsg = rawMsg
+      tryCatch(
+        {
+          # preconditions
+          level <- standardize_log_levels(level)
+          assert(
+            identical(length(unique(level)), 1L),
+            "Can only utilize vectorized logging if log level is the same for all entries"
           )
-        } else {
-          dots <- list(...)
 
-          if (is.null(names(dots))){
-            dots <- replace_empty(dots, get("replace_empty", self))
+          # Check if LogEvent should be created
+          if (
+            isTRUE(level[[1]] > get("threshold", envir = self)) ||
+              isTRUE(getOption("lgr.logging_suspended"))
+          ) {
+            return(invisible(msg))
+          }
 
-            msg  <- do.call(sprintf, args = c(list(msg), dots))
+          # init
+          if (inherits(msg, "condition")) {
+            msg <- conditionMessage(msg)
+          } else {
+            msg <- as.character(msg)
+          }
+
+          force(caller)
+          rawMsg <- msg
+
+          if (missing(...)) {
             vals <- list(
               logger = self,
               level = level,
@@ -255,56 +232,85 @@ Logger <- R6::R6Class(
               rawMsg = rawMsg
             )
           } else {
-            not_named <- vapply(names(dots), is_blank, TRUE, USE.NAMES = FALSE)
-            unnamed_dots <- dots[not_named]
-            unnamed_dots <- replace_empty(unnamed_dots, get("replace_empty", self))
+            dots <- list(...)
 
-            if (any(not_named)){
-              msg <- do.call(sprintf, c(list(msg), unnamed_dots))
-            }
+            if (is.null(names(dots))) {
+              dots <- replace_empty(dots, get("replace_empty", self))
 
-            vals <- c(
-              list(
+              msg <- do.call(sprintf, args = c(list(msg), dots))
+              vals <- list(
                 logger = self,
                 level = level,
                 timestamp = timestamp,
                 caller = caller,
                 msg = msg,
                 rawMsg = rawMsg
-              ),
-              dots[!not_named]
-            )
-          }
-        }
+              )
+            } else {
+              not_named <- vapply(
+                names(dots),
+                is_blank,
+                TRUE,
+                USE.NAMES = FALSE
+              )
+              unnamed_dots <- dots[not_named]
+              unnamed_dots <- replace_empty(
+                unnamed_dots,
+                get("replace_empty", self)
+              )
 
-        # This code looks really weird, but it really is just replacing all
-        # instances of [[ with get() for minimal overhead. We want event
-        # dispatch to be as quick as possible.
-        event <- do.call(get("new", envir = LogEvent), vals)
-        assign(".last_event", event, private)
-
-        if (get("filter", envir = self)(event)){
-          for (app in unlist(mget(c("appenders", "inherited_appenders"), self), recursive = FALSE)){
-            tryCatch({
-              app_thresh <- get("threshold", envir = app)
-              if (
-                (is.na(app_thresh) || get("level", envir = event) <= app_thresh) &&
-                get("filter", envir = app)(event)
-              ){
-                get("append", envir = app)(event)
+              if (any(not_named)) {
+                msg <- do.call(sprintf, c(list(msg), unnamed_dots))
               }
-            }, error = function(e) {
-              e$call <- LOG_CALL
-              e$appender <- app
-              e$logger <- self
-              get("handle_exception", envir = self)(e)
-            }
-          )
-        }
-      }
 
-        invisible(msg)
-      },
+              vals <- c(
+                list(
+                  logger = self,
+                  level = level,
+                  timestamp = timestamp,
+                  caller = caller,
+                  msg = msg,
+                  rawMsg = rawMsg
+                ),
+                dots[!not_named]
+              )
+            }
+          }
+
+          # This code looks really weird, but it really is just replacing all
+          # instances of [[ with get() for minimal overhead. We want event
+          # dispatch to be as quick as possible.
+          event <- do.call(get("new", envir = LogEvent), vals)
+          assign(".last_event", event, private)
+
+          if (get("filter", envir = self)(event)) {
+            for (app in unlist(
+              mget(c("appenders", "inherited_appenders"), self),
+              recursive = FALSE
+            )) {
+              tryCatch(
+                {
+                  app_thresh <- get("threshold", envir = app)
+                  if (
+                    (is.na(app_thresh) ||
+                      get("level", envir = event) <= app_thresh) &&
+                      get("filter", envir = app)(event)
+                  ) {
+                    get("append", envir = app)(event)
+                  }
+                },
+                error = function(e) {
+                  e$call <- LOG_CALL
+                  e$appender <- app
+                  e$logger <- self
+                  get("handle_exception", envir = self)(e)
+                }
+              )
+            }
+          }
+
+          invisible(msg)
+        },
         error = function(e) {
           e$logger <- self
           e$call <- LOG_CALL
@@ -315,9 +321,10 @@ Logger <- R6::R6Class(
 
     #' @description Log an Event fatal priority
     #' @param msg,...,caller see `$log()`
-    fatal = function(msg, ..., caller = get_caller(-8L)){
-      if (isTRUE(get("threshold", envir = self) < 100L))
+    fatal = function(msg, ..., caller = get_caller(-8L)) {
+      if (isTRUE(get("threshold", envir = self) < 100L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         msg = msg,
@@ -328,12 +335,12 @@ Logger <- R6::R6Class(
       )
     },
 
-
     #' @description Log an Event error priority
     #' @param msg,...,caller see `$log()`
-    error = function(msg, ..., caller = get_caller(-8L)){
-      if (isTRUE(get("threshold", envir = self) < 200L))
+    error = function(msg, ..., caller = get_caller(-8L)) {
+      if (isTRUE(get("threshold", envir = self) < 200L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         msg = msg,
@@ -344,12 +351,12 @@ Logger <- R6::R6Class(
       )
     },
 
-
     #' @description Log an Event warn priority
     #' @param msg,...,caller see `$log()`
-    warn = function(msg, ..., caller = get_caller(-8L)){
-      if (isTRUE(get("threshold", envir = self) < 300L))
+    warn = function(msg, ..., caller = get_caller(-8L)) {
+      if (isTRUE(get("threshold", envir = self) < 300L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         msg = msg,
@@ -360,12 +367,12 @@ Logger <- R6::R6Class(
       )
     },
 
-
     #' @description Log an Event info priority
     #' @param msg,...,caller see `$log()`
-    info = function(msg, ..., caller = get_caller(-8L)){
-      if (isTRUE(get("threshold", envir = self) < 400L))
+    info = function(msg, ..., caller = get_caller(-8L)) {
+      if (isTRUE(get("threshold", envir = self) < 400L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         msg = msg,
@@ -376,12 +383,12 @@ Logger <- R6::R6Class(
       )
     },
 
-
     #' @description Log an Event debug priority
     #' @param msg,...,caller see `$log()`
-    debug = function(msg, ..., caller = get_caller(-8L)){
-      if (isTRUE(get("threshold", envir = self) < 500L))
+    debug = function(msg, ..., caller = get_caller(-8L)) {
+      if (isTRUE(get("threshold", envir = self) < 500L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         msg = msg,
@@ -392,12 +399,12 @@ Logger <- R6::R6Class(
       )
     },
 
-
     #' @description Log an Event trace priority
     #' @param msg,...,caller see `$log()`
-    trace = function(msg, ..., caller = get_caller(-8L)){
-      if (isTRUE(get("threshold", envir = self) < 600L))
+    trace = function(msg, ..., caller = get_caller(-8L)) {
+      if (isTRUE(get("threshold", envir = self) < 600L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         msg = msg,
@@ -407,7 +414,6 @@ Logger <- R6::R6Class(
         ...
       )
     },
-
 
     #' @description
     #' `list_log()` is a shortcut for `do.call(Logger$log, x)`.
@@ -421,80 +427,70 @@ Logger <- R6::R6Class(
     #' @examples
     #' lg <- get_logger("test")
     #' lg$list_log(list(level = 400, msg = "example"))
-    list_log = function(x){
+    list_log = function(x) {
       do.call(self$log, x)
     },
 
-
-
-    #' @description Load a Logger configuration.
+    #' @description Configure this Logger. All settings that are not given are
+    #'   reset to their defaults. Use [load_config()] to configure all loggers
+    #'   from a YAML/JSON file or an equivalent `list`.
     #'
     #' @param cfg
-    #' * a special `list` object with any or all of the the following elements:
-    #'     `appenders`, `threshold`, `filters`, `propagate`, `exception_handler`,
-    #'
-    #' * the path to a `YAML`/`JSON` config file,
-    #'
-    #' * a `character` scalar containing `YAML/JSON`,
-    #'
-    #' * `NULL` (to reset the logger config to the default/unconfigured state)
-    #'
-    #' @param file,text,list can be used as an alternative to
-    #'   `cfg` that  enforces that the  supplied  argument is of the specified
-    #'   type. See [logger_config] for details.
+    #' * `NULL` to reset the Logger to its unconfigured state; or
+    #' * a named `list` with any or all of the elements `appenders`,
+    #'   `threshold`, `filters`, `propagate` and `exception_handler`. `NULL`
+    #'   elements are the same as missing ones.
     config = function(
-      cfg,
-      file,
-      text,
-      list
-    ){
+      cfg = NULL
+    ) {
+      if (is.null(cfg)) {
+        # set directly rather than via `$set_threshold()`, which LoggerRoot
+        # overrides to reject `NULL` (root always re-applies its own default
+        # threshold right after resetting, see `LoggerRoot$config()`)
+        private[[".threshold"]] <- NULL
+        private[[".created_by_config"]] <- FALSE
+        self$set_appenders(list())
+        self$set_propagate(TRUE)
+        self$set_filters(list())
+        self$set_exception_handler(default_exception_handler)
+        return(invisible(self))
+      }
+
       assert(
-        missing(cfg) + missing(file) + missing(text) + missing(list) >= 3,
-        "You can only specify one of `cfg`, `file`, `text` and `list`."
+        is.list(cfg) && !any(c("version", "loggers", "layouts") %in% names(cfg)),
+        "`cfg` must be `NULL` or a named list of settings for a single Logger. ",
+        "Use `load_config()` to apply a config file, or a list that describes ",
+        "several loggers."
       )
 
-      if (!missing(cfg)){
-        if (is.list(cfg)){
-          cfg <- parse_logger_config(cfg)
-        } else {
-          cfg <- as_logger_config(cfg)
-        }
+      known <- c("threshold", "appenders", "filters", "propagate", "exception_handler")
+      assert(
+        !length(cfg) || !is.null(names(cfg)),
+        "All elements of `cfg` must be named"
+      )
+      assert(
+        all(names(cfg) %in% known),
+        "Unknown element(s) in `cfg`: ",
+        paste(setdiff(names(cfg), known), collapse = ", ")
+      )
 
-      } else if (!missing(file)){
-        assert(
-          is_scalar_character(file) && !grepl("\n", file) && file.exists(file),
-          "`file` is not a valid path to a readable file"
-        )
-        cfg <- as_logger_config(file)
+      cfg <- cfg[!vapply(cfg, is.null, logical(1))]
 
-      } else if (!missing(text)){
-        assert(
-          is_scalar_character(text) && grepl("\n", text),
-          "`text` must be a character scalar containing valid YAML"
-        )
-        cfg <- as_logger_config(text)
+      # fail before the logger is changed
+      if (!is.null(cfg$threshold)) standardize_threshold(cfg$threshold)
+      standardize_appenders_list(cfg$appenders)
+      standardize_filters_list(cfg$filters)
+      assert(is.null(cfg$propagate) || is_scalar_bool(cfg$propagate))
+      assert(is.null(cfg$exception_handler) || is.function(cfg$exception_handler))
 
-      } else if (!missing(list)){
-        cfg <- parse_logger_config(list)
-
-      } else {
-        cfg <- as_logger_config()
-      }
-
-      if (is_logger_config(cfg)){
-        cfg <- parse_logger_config(cfg)
-      }
-
-      assert(is_parsed_logger_config(cfg))
-      self$set_threshold(cfg$threshold)
-      self$set_appenders(cfg$appenders)
-      self$set_propagate(cfg$propagate)
-      self$set_filters(cfg$filters)
-      self$set_exception_handler(cfg$exception_handler)
-
-      self
+      self$config(NULL)
+      if ("threshold" %in% names(cfg)) self$set_threshold(cfg$threshold)
+      if ("appenders" %in% names(cfg)) self$set_appenders(cfg$appenders)
+      if ("propagate" %in% names(cfg)) self$set_propagate(cfg$propagate)
+      if ("filters" %in% names(cfg)) self$set_filters(cfg$filters)
+      if ("exception_handler" %in% names(cfg)) self$set_exception_handler(cfg$exception_handler)
+      invisible(self)
     },
-
 
     #' @description Add an Appender to the Logger
     #'
@@ -511,16 +507,16 @@ Logger <- R6::R6Class(
     add_appender = function(
       appender,
       name = NULL
-    ){
+    ) {
       assert(inherits(appender, "Appender"))
       private$.appenders[[length(private$.appenders) + 1L]] <- appender
 
-      if (!is.null(name))
+      if (!is.null(name)) {
         names(private$.appenders)[length(private$.appenders)] <- name
+      }
 
       invisible(self)
     },
-
 
     #' @param pos `integer` index or `character` name of the Appender(s) to
     #' remove
@@ -528,12 +524,13 @@ Logger <- R6::R6Class(
     #' @description remove an appender
     remove_appender = function(
       pos
-    ){
-      if (is.numeric(pos)){
+    ) {
+      if (is.numeric(pos)) {
         assert(
           all(pos %in% seq_along(private$.appenders)),
           "'pos' is out of range of the length of appenders (1:",
-          length(private$.appenders), ")"
+          length(private$.appenders),
+          ")"
         )
 
         pos <- sort(as.integer(pos), decreasing = TRUE)
@@ -546,13 +543,12 @@ Logger <- R6::R6Class(
         )
       }
 
-      for (nm in pos){
+      for (nm in pos) {
         private$.appenders[[nm]] <- NULL
       }
 
       invisible(self)
     },
-
 
     #' @description
     #' To prevent errors in the logging logic from crashing the whole script,
@@ -561,10 +557,9 @@ Logger <- R6::R6Class(
     #' `set_exception_handler()`.
     #'
     #' @param expr expression to be evaluated.
-    handle_exception = function(expr){
+    handle_exception = function(expr) {
       private$.exception_handler(expr)
     },
-
 
     # .. setters --------------------------------------------------------------
 
@@ -574,35 +569,33 @@ Logger <- R6::R6Class(
     #'
     #' @examples
     #' lgr$info(stop("this produces a warning instead of an error"))
-    set_exception_handler = function(fun){
+    set_exception_handler = function(fun) {
       assert(is.function(fun))
       private$.exception_handler <- fun
       invisible(self)
     },
 
-
     #' @description Should a Logger propagate events to the Appenders of its ancestors?
     #' @param x `TRUE` or `FALSE`. Should [LogEvents] be passed on to the appenders
     #' of the ancestral Loggers?
-    set_propagate = function(x){
+    set_propagate = function(x) {
       assert(is_scalar_bool(x))
       private$.propagate <- x
       invisible(self)
     },
 
-
     #' @description Set the minimum log level of events that a Logger should process
     #'
     #' @param level `character` or `integer` scalar. The minimum
     #' [log level][log_levels] that triggers this Logger
-    set_threshold = function(level){
-      if (!is.null(level))
+    set_threshold = function(level) {
+      if (!is.null(level)) {
         level <- standardize_threshold(level)
+      }
 
       private[[".threshold"]] <- level
       invisible(self)
     },
-
 
     #' @description Set the Logger's Appenders
     #'
@@ -610,12 +603,13 @@ Logger <- R6::R6Class(
     #'   output of a Logger. Be aware that a Logger also inherits the Appenders
     #'   of its ancestors (see `vignette("lgr", package = "lgr")` for more info
     #'   about Logger inheritance).
-    set_appenders = function(x){
+    set_appenders = function(x) {
       x <- standardize_appenders_list(x)
       private[[".appenders"]] <- list()
 
-      for (i in seq_along(x))
+      for (i in seq_along(x)) {
         self$add_appender(x[[i]], name = names(x)[[i]])
+      }
 
       invisible(self)
     },
@@ -625,12 +619,11 @@ Logger <- R6::R6Class(
     #'
     #' @param x should be a `character` vector, but other types of values are
     #'   supported. use wisely.
-    set_replace_empty = function(x){
+    set_replace_empty = function(x) {
       private[[".replace_empty"]] <- x
 
       invisible(self)
     },
-
 
     #' @description Spawn a child Logger.
     #' This is very similar to using [get_logger()], but
@@ -639,52 +632,47 @@ Logger <- R6::R6Class(
     #' @param name `character` vector. Name of the child logger
     #'  `get_logger("foo/bar")$spawn("baz")` is equivalent
     #'   to `get_logger("foo/bar/baz")`
-    spawn = function(name){
+    spawn = function(name) {
       get_logger(c(private[[".name"]], name))
     }
   ),
 
-
   # .. active bindings ---------------------------------------------------------
   active = list(
-
     #' @field name A `character` scalar. The unique name of each logger,
     #' which also includes the names of its ancestors (separated by `/`).
-    name = function(){
+    name = function() {
       paste(get(".name", envir = private), collapse = "/")
     },
-
 
     #' @field threshold `integer` scalar. The threshold of the `Logger`, or if it
     #' `NULL` the threshold it inherits from its closest ancestor with a
     #' non-`NULL` threshold
     threshold = function() {
       res <- get(".threshold", envir = private)
-      if (is.null(res)){
+      if (is.null(res)) {
         get("threshold", envir = get("parent", envir = self))
       } else {
         res
       }
     },
 
-
     #' @field propagate A `TRUE` or `FALSE`. Should a Logger propagate events
     #' to the Appenders of its ancestors?
-    propagate = function(){
+    propagate = function() {
       get(".propagate", envir = private)
     },
-
 
     #' @field ancestry A named `logical` vector of containing the propagate value
     #'   of each Logger upper the inheritance tree. The names are the names of
     #'   the appenders. `ancestry` is an S3 class with a custom
     #'   `format()`/`print()` method, so if you want to use the plain logical
     #'   vector use `unclass(lg$ancestry)`
-    ancestry = function(){
-      nm  <- get(".name", envir = private)
+    ancestry = function() {
+      nm <- get(".name", envir = private)
       res <- logical(length(nm))
 
-      for (i in seq_along(nm)){
+      for (i in seq_along(nm)) {
         res[[i]] <- get("propagate", envir = get_logger(nm[1:i]))
       }
 
@@ -694,38 +682,35 @@ Logger <- R6::R6Class(
       )
     },
 
-
     #' @field parent a `Logger`. The direct ancestor of the `Logger`.
     parent = function() {
       nm <- get(".name", envir = private)
 
-      if (identical(nm, "root")){
+      if (identical(nm, "root")) {
         return(NULL)
       } else {
         get_logger(nm[-length(nm)])
       }
     },
 
-
     #' @field last_event The last LogEvent produced by the current Logger
     last_event = function() {
       get(".last_event", envir = private)
     },
-
 
     #' @field appenders a `list` of all [Appenders] of the Logger
     appenders = function() {
       get(".appenders", envir = private)
     },
 
-
     #' @field inherited_appenders A `list` of all appenders that the Logger
     #'   inherits from its ancestors
-    inherited_appenders = function(){
-      if (get(".propagate", envir = private)){
+    inherited_appenders = function() {
+      if (get(".propagate", envir = private)) {
         p <- get("parent", envir = self)
-        if (is.null(p))
+        if (is.null(p)) {
           return(NULL)
+        }
 
         unlist(
           unname(mget(c("appenders", "inherited_appenders"), envir = p)),
@@ -736,6 +721,8 @@ Logger <- R6::R6Class(
       }
     },
 
+    #' @field replace_empty The replacement value used for empty log message
+    #'   arguments (`NULL` or empty vectors). See `$set_replace_empty()`.
     replace_empty = function() {
       get(".replace_empty", envir = private)
     },
@@ -747,22 +734,20 @@ Logger <- R6::R6Class(
     }
   ),
 
-
   # .. private -----------------------------------------------------------------
   private = list(
-    set_name = function(x){
+    set_name = function(x) {
       assert(is_scalar_character(x))
       private$.name <- unlist(strsplit(x, "/"))
       invisible(self)
     },
 
-    #' @description
-    #' Ensure all Appenders attached to a Logger are destroyed before the
-    #' Logger, so that the Appender's finalize method can access the logger if
-    #' it wants to
-    finalize = function(){
-
-      for (i in rev(seq_along(self$appenders))){
+    # Ensure all Appenders attached to a Logger are destroyed before the
+    # Logger, so that the Appender's finalize method can access the logger if
+    # it wants to. finalize() is private and never documented (see the R6
+    # skill guide, private members are not part of the public API).
+    finalize = function() {
+      for (i in rev(seq_along(self$appenders))) {
         self$remove_appender(i)
         gc()
       }
@@ -770,6 +755,9 @@ Logger <- R6::R6Class(
       invisible()
     },
 
+    # TRUE if the Logger only exists because of a config, which means that
+    # `get_logger_glue()` may replace it with a LoggerGlue
+    .created_by_config = FALSE,
     .propagate = NULL,
     .exception_handler = NULL,
     .name = NULL,
@@ -779,8 +767,6 @@ Logger <- R6::R6Class(
     .replace_empty = NULL
   )
 )
-
-
 
 
 # LoggerGlue --------------------------------------------------------------
@@ -806,7 +792,13 @@ LoggerGlue <- R6::R6Class(
   cloneable = FALSE,
 
   public = list(
-
+    #' @description
+    #' Create a new `LoggerGlue`. As with [Logger$new()][Logger], you should
+    #' not normally call this directly but use [get_logger_glue()] instead.
+    #'
+    #' @param transformer `NULL` or a `function` with two arguments (`text`,
+    #'   `envir`) that is passed on to [glue::glue()] as its `.transformer`
+    #'   argument to customize string interpolation. See `$set_transformer()`.
     initialize = function(
       name = "(unnamed logger)",
       appenders = list(),
@@ -816,34 +808,45 @@ LoggerGlue <- R6::R6Class(
       propagate = TRUE,
       replace_empty = "<NULL>",
       transformer = NULL
-      ){
-        # fields
-        # threshold must be set *after* the logging functions have been initalized
-        if (identical(name, "(unnamed logger)")){
-          warning(
-            "When creating a new Logger, you should assign it a unique `name`. ",
-            "Please see ?Logger for more infos.", call. = FALSE
-          )
-        }
+    ) {
+      # fields
+      # threshold must be set *after* the logging functions have been initalized
+      if (identical(name, "(unnamed logger)")) {
+        warning(
+          "When creating a new Logger, you should assign it a unique `name`. ",
+          "Please see ?Logger for more infos.",
+          call. = FALSE
+        )
+      }
 
-        private$set_name(name)
-        private$.last_event <- LogEvent$new(self)
+      private$set_name(name)
+      private$.last_event <- LogEvent$new(self)
 
-        self$set_threshold(threshold)
-        self$set_appenders(appenders)
-        self$set_propagate(propagate)
-        self$set_filters(filters)
-        self$set_exception_handler(exception_handler)
-        self$set_replace_empty(replace_empty)
-        self$set_transformer(transformer)
+      self$set_threshold(threshold)
+      self$set_appenders(appenders)
+      self$set_propagate(propagate)
+      self$set_filters(filters)
+      self$set_exception_handler(exception_handler)
+      self$set_replace_empty(replace_empty)
+      self$set_transformer(transformer)
 
-        invisible(self)
-      },
+      invisible(self)
+    },
 
     # .. methods --------------------------------------------------------------
-    fatal = function(..., caller = get_caller(-8L), .envir = parent.frame()){
-      if (isTRUE(get("threshold", envir = self) < 100L))
+
+    #' @description Log an Event fatal priority using `glue::glue()` for
+    #'   string interpolation.
+    #' @param ... unnamed `character` fragments are glued together with
+    #'   [glue::glue()] to construct the log message; named arguments are
+    #'   turned into custom fields (a leading `.` in the name suppresses
+    #'   this). See the class description for details.
+    #' @param .envir the environment in which `glue()` evaluates `{expr}`
+    #'   placeholders. See [glue::glue()].
+    fatal = function(..., caller = get_caller(-8L), .envir = parent.frame()) {
+      if (isTRUE(get("threshold", envir = self) < 100L)) {
         return(invisible())
+      }
 
       force(.envir)
       get("log", envir = self)(
@@ -855,9 +858,18 @@ LoggerGlue <- R6::R6Class(
       )
     },
 
-    error = function(..., caller = get_caller(-8L), .envir = parent.frame()){
-      if (isTRUE(get("threshold", envir = self) < 200L))
+    #' @description Log an Event error priority using `glue::glue()` for
+    #'   string interpolation.
+    #' @param ... unnamed `character` fragments are glued together with
+    #'   [glue::glue()] to construct the log message; named arguments are
+    #'   turned into custom fields (a leading `.` in the name suppresses
+    #'   this). See the class description for details.
+    #' @param .envir the environment in which `glue()` evaluates `{expr}`
+    #'   placeholders. See [glue::glue()].
+    error = function(..., caller = get_caller(-8L), .envir = parent.frame()) {
+      if (isTRUE(get("threshold", envir = self) < 200L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         ...,
@@ -868,9 +880,18 @@ LoggerGlue <- R6::R6Class(
       )
     },
 
-    warn = function(..., caller = get_caller(-8L), .envir = parent.frame()){
-      if (isTRUE(get("threshold", envir = self) < 300L))
+    #' @description Log an Event warn priority using `glue::glue()` for
+    #'   string interpolation.
+    #' @param ... unnamed `character` fragments are glued together with
+    #'   [glue::glue()] to construct the log message; named arguments are
+    #'   turned into custom fields (a leading `.` in the name suppresses
+    #'   this). See the class description for details.
+    #' @param .envir the environment in which `glue()` evaluates `{expr}`
+    #'   placeholders. See [glue::glue()].
+    warn = function(..., caller = get_caller(-8L), .envir = parent.frame()) {
+      if (isTRUE(get("threshold", envir = self) < 300L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         ...,
@@ -881,9 +902,18 @@ LoggerGlue <- R6::R6Class(
       )
     },
 
-    info = function(..., caller = get_caller(-8L), .envir = parent.frame()){
-      if (isTRUE(get("threshold", envir = self) < 400L))
+    #' @description Log an Event info priority using `glue::glue()` for
+    #'   string interpolation.
+    #' @param ... unnamed `character` fragments are glued together with
+    #'   [glue::glue()] to construct the log message; named arguments are
+    #'   turned into custom fields (a leading `.` in the name suppresses
+    #'   this). See the class description for details.
+    #' @param .envir the environment in which `glue()` evaluates `{expr}`
+    #'   placeholders. See [glue::glue()].
+    info = function(..., caller = get_caller(-8L), .envir = parent.frame()) {
+      if (isTRUE(get("threshold", envir = self) < 400L)) {
         return(invisible())
+      }
 
       get("log", envir = self)(
         ...,
@@ -894,9 +924,18 @@ LoggerGlue <- R6::R6Class(
       )
     },
 
-    debug = function(..., caller = get_caller(-8L), .envir = parent.frame()){
-      if (isTRUE(get("threshold", envir = self) < 500L))
+    #' @description Log an Event debug priority using `glue::glue()` for
+    #'   string interpolation.
+    #' @param ... unnamed `character` fragments are glued together with
+    #'   [glue::glue()] to construct the log message; named arguments are
+    #'   turned into custom fields (a leading `.` in the name suppresses
+    #'   this). See the class description for details.
+    #' @param .envir the environment in which `glue()` evaluates `{expr}`
+    #'   placeholders. See [glue::glue()].
+    debug = function(..., caller = get_caller(-8L), .envir = parent.frame()) {
+      if (isTRUE(get("threshold", envir = self) < 500L)) {
         return(invisible())
+      }
 
       force(.envir)
       get("log", envir = self)(
@@ -908,9 +947,18 @@ LoggerGlue <- R6::R6Class(
       )
     },
 
-    trace = function(..., caller = get_caller(-8L), .envir = parent.frame()){
-      if (isTRUE(get("threshold", envir = self) < 600L))
+    #' @description Log an Event trace priority using `glue::glue()` for
+    #'   string interpolation.
+    #' @param ... unnamed `character` fragments are glued together with
+    #'   [glue::glue()] to construct the log message; named arguments are
+    #'   turned into custom fields (a leading `.` in the name suppresses
+    #'   this). See the class description for details.
+    #' @param .envir the environment in which `glue()` evaluates `{expr}`
+    #'   placeholders. See [glue::glue()].
+    trace = function(..., caller = get_caller(-8L), .envir = parent.frame()) {
+      if (isTRUE(get("threshold", envir = self) < 600L)) {
         return(invisible())
+      }
 
       force(.envir)
       get("log", envir = self)(
@@ -922,126 +970,147 @@ LoggerGlue <- R6::R6Class(
       )
     },
 
+    #' @description
+    #' Log an event, constructing the message with `glue::glue()` instead of
+    #' `sprintf()`. Unlike `Logger$log()`, there is no dedicated `msg`
+    #' argument: unnamed fragments in `...` are glued together to form the
+    #' message, and named arguments are available to `glue()` as temporary
+    #' variables (and become custom fields unless their name starts with
+    #' `.`).
+    #'
+    #' @param ... unnamed `character` fragments are glued together with
+    #'   [glue::glue()] to construct the log message; named arguments are
+    #'   turned into custom fields (a leading `.` in the name suppresses
+    #'   this).
+    #' @param .envir the environment in which `glue()` evaluates `{expr}`
+    #'   placeholders. See [glue::glue()].
     log = function(
       level,
       ...,
       timestamp = Sys.time(),
       caller = get_caller(-7),
       .envir = parent.frame()
-    ){
-      if (identical(get("threshold", envir = self), 0L))
+    ) {
+      if (identical(get("threshold", envir = self), 0L)) {
         return(invisible())
+      }
 
-      LOG_CALL <- sys.call(-1L)  # for error reporting
+      LOG_CALL <- sys.call(-1L) # for error reporting
 
       force(.envir)
-      tryCatch({
-        # preconditions
-        level <- standardize_log_levels(level)
-        assert(
-          identical(length(unique(level)), 1L),
-          "Can only utilize vectorized logging if log level is the same for all entries"
-        )
-
-        assert(
-          !missing(...),
-          "No log message or structured logging fields supplied"
-        )
-
-        dots <- list(...)
-
-        if ("msg" %in% names(dots)){
-          warning(
-            "LoggerGlue does not support a `$msg` argument. Please use unnamed ",
-            "text strings for construction your message like in `glue::glue()`.",
-            call. = FALSE
+      tryCatch(
+        {
+          # preconditions
+          level <- standardize_log_levels(level)
+          assert(
+            identical(length(unique(level)), 1L),
+            "Can only utilize vectorized logging if log level is the same for all entries"
           )
-          names(dots)[names(dots) == "msg"] <- ""
-        }
 
-        # construct msg
-        dots_msg <- dots  # because we need the original dots later again
+          assert(
+            !missing(...),
+            "No log message or structured logging fields supplied"
+          )
 
-        sel <- names(dots_msg) == ""
-        if (!length(sel)){
-          sel <- seq_along(dots_msg)
-        }
+          dots <- list(...)
 
-        dots_msg[sel] <- lapply(dots_msg[sel], function(e){
-          if (inherits(e, "condition")){
-            conditionMessage(e)
-          } else {
-            as.character(e)
+          if ("msg" %in% names(dots)) {
+            warning(
+              "LoggerGlue does not support a `$msg` argument. Please use unnamed ",
+              "text strings for construction your message like in `glue::glue()`.",
+              call. = FALSE
+            )
+            names(dots)[names(dots) == "msg"] <- ""
           }
-        })
 
-        dots_msg <- replace_empty(dots_msg, get("replace_empty", self))
-        rawMsg <- dots[[1]]
+          # construct msg
+          dots_msg <- dots # because we need the original dots later again
 
-        glue_args <- list(.envir = .envir)
+          sel <- names(dots_msg) == ""
+          if (!length(sel)) {
+            sel <- seq_along(dots_msg)
+          }
 
-        transformer <- get("transformer", self)
-
-        if (!is.null(transformer)){
-          glue_args[[".transformer"]] <- transformer
-        }
-
-        msg <- do.call(glue::glue, args = c(dots_msg, glue_args))
-
-        # Check if LogEvent should be created
-        if (
-          isTRUE(level[[1]] > get("threshold", envir = self)) ||
-          isTRUE(getOption("lgr.logging_suspended"))
-        ){
-          return(invisible(msg))
-        }
-
-        force(caller)
-
-        # Create list that contains all values equired for the log event
-        custom_fields <- !(grepl("^\\.", names(dots)) | is_blank(names(dots)))
-
-        vals <- c(
-          list(
-            logger = self,
-            level = level,
-            timestamp = timestamp,
-            caller = caller,
-            msg = msg,
-            rawMsg = rawMsg
-          ),
-          dots[custom_fields]
-        )
-
-
-        # This code looks really weird, but it really is just replacing all
-        # instances of [[ with get() for minimal overhead. We want event
-        # dispatch to be as quick as possible.
-        event <- do.call(get("new", envir = LogEvent), vals)
-        assign(".last_event", event, private)
-
-        if (get("filter", envir = self)(event)){
-          for (app in unlist(mget(c("appenders", "inherited_appenders"), self), recursive = FALSE)){
-            tryCatch({
-              app_thresh <- get("threshold", envir = app)
-              if (
-                (is.na(app_thresh) || get("level", envir = event) <= app_thresh) &&
-                get("filter", envir = app)(event)
-              ){
-                get("append", envir = app)(event)
-              }
-            }, error = function(e) {
-              e$call <- LOG_CALL
-              e$appender <- app
-              e$logger <- self
-              get("handle_exception", envir = self)(e)
+          dots_msg[sel] <- lapply(dots_msg[sel], function(e) {
+            if (inherits(e, "condition")) {
+              conditionMessage(e)
+            } else {
+              as.character(e)
             }
+          })
+
+          dots_msg <- replace_empty(dots_msg, get("replace_empty", self))
+          rawMsg <- dots[[1]]
+
+          glue_args <- list(.envir = .envir)
+
+          transformer <- get("transformer", self)
+
+          if (!is.null(transformer)) {
+            glue_args[[".transformer"]] <- transformer
+          }
+
+          msg <- do.call(glue::glue, args = c(dots_msg, glue_args))
+
+          # Check if LogEvent should be created
+          if (
+            isTRUE(level[[1]] > get("threshold", envir = self)) ||
+              isTRUE(getOption("lgr.logging_suspended"))
+          ) {
+            return(invisible(msg))
+          }
+
+          force(caller)
+
+          # Create list that contains all values equired for the log event
+          custom_fields <- !(grepl("^\\.", names(dots)) | is_blank(names(dots)))
+
+          vals <- c(
+            list(
+              logger = self,
+              level = level,
+              timestamp = timestamp,
+              caller = caller,
+              msg = msg,
+              rawMsg = rawMsg
+            ),
+            dots[custom_fields]
           )
-        }
-      }
-        invisible(msg)
-      },
-        error = function(e){
+
+          # This code looks really weird, but it really is just replacing all
+          # instances of [[ with get() for minimal overhead. We want event
+          # dispatch to be as quick as possible.
+          event <- do.call(get("new", envir = LogEvent), vals)
+          assign(".last_event", event, private)
+
+          if (get("filter", envir = self)(event)) {
+            for (app in unlist(
+              mget(c("appenders", "inherited_appenders"), self),
+              recursive = FALSE
+            )) {
+              tryCatch(
+                {
+                  app_thresh <- get("threshold", envir = app)
+                  if (
+                    (is.na(app_thresh) ||
+                      get("level", envir = event) <= app_thresh) &&
+                      get("filter", envir = app)(event)
+                  ) {
+                    get("append", envir = app)(event)
+                  }
+                },
+                error = function(e) {
+                  e$call <- LOG_CALL
+                  e$appender <- app
+                  e$logger <- self
+                  get("handle_exception", envir = self)(e)
+                }
+              )
+            }
+          }
+          invisible(msg)
+        },
+        error = function(e) {
           e$call <- LOG_CALL
           e$logger <- self
           get("handle_exception", envir = self)(e)
@@ -1049,15 +1118,21 @@ LoggerGlue <- R6::R6Class(
       )
     },
 
-
-    list_log = function(x){
-       # TODO: Workaround until we have a better implementation of list_log
+    #' @description
+    #' `list_log()` is a shortcut for `do.call(LoggerGlue$log, x)`. Unlike
+    #' `Logger$list_log()`, an element named `msg` in `x` is treated as an
+    #' unnamed `glue()` fragment rather than a dedicated message argument.
+    #' @param x a named `list` that must at least contain the named elements
+    #'   `level` and `timestamp`
+    list_log = function(x) {
+      # TODO: Workaround until we have a better implementation of list_log
       names(x)[names(x) == "msg"] <- ""
       do.call(self$log, x)
     },
 
-
-    spawn = function(name){
+    #' @description Spawn a child `LoggerGlue`. Equivalent to
+    #'   `get_logger_glue(paste0(name, "/", child))`.
+    spawn = function(name) {
       get_logger_glue(c(private[[".name"]], name))
     },
 
@@ -1066,7 +1141,7 @@ LoggerGlue <- R6::R6Class(
     #' @description Set the transformer for glue string interpolation
     #'
     #' @param x single [function] taking two arguments. See [glue::glue()].
-    set_transformer = function(x){
+    set_transformer = function(x) {
       private[[".transformer"]] <- x
 
       invisible(self)
@@ -1075,19 +1150,18 @@ LoggerGlue <- R6::R6Class(
 
   # .. active bindings ---------------------------------------------------
   active = list(
+    #' @field transformer `NULL` or a `function`. The `.transformer` passed
+    #'   to [glue::glue()] for string interpolation. See `$set_transformer()`.
     transformer = function() {
       get(".transformer", envir = private)
     }
   ),
-
 
   # . private ------------------------------------
   private = list(
     .transformer = NULL
   )
 )
-
-
 
 
 # LoggerRoot --------------------------------------------------------------
@@ -1101,24 +1175,17 @@ LoggerRoot <- R6::R6Class(
   cloneable = FALSE,
   public = list(
     config = function(
-      cfg,
-      file,
-      text
-    ){
-      if (is.null(cfg)){
-        cfg <- logger_config()
-        cfg$threshold <- getOption("lgr.default_threshold", 400L)
+      cfg = NULL
+    ) {
+      super$config(cfg)
+      if (is.null(cfg)) {
+        self$set_threshold(get_default_threshold())
       }
-
-      super$config(
-        cfg,
-        file,
-        text
-      )
+      invisible(self)
     },
 
-    set_threshold = function(level){
-      if (is.null(level)){
+    set_threshold = function(level) {
+      if (is.null(level)) {
         warning("Cannot set `threshold` to `NULL` for the root Logger")
         level <- NA_integer_
       }
@@ -1130,15 +1197,11 @@ LoggerRoot <- R6::R6Class(
 )
 
 
-
-
 # utils -------------------------------------------------------------------
 
-is_Logger <- function(x){
+is_Logger <- function(x) {
   inherits(x, "Logger")
 }
-
-
 
 
 # print.Logger ------------------------------------------------------------
@@ -1166,13 +1229,11 @@ print.Logger <- function(
   x,
   color = requireNamespace("crayon", quietly = TRUE),
   ...
-){
+) {
   assert(is_scalar_bool(color))
   cat(format(x, color = color), sep = "\n")
   invisible(x)
 }
-
-
 
 
 #' @export
@@ -1181,17 +1242,18 @@ format.Logger = function(
   x,
   color = FALSE,
   ...
-){
+) {
   assert(is_scalar_bool(color))
   assert(is_scalar_bool(color))
-  if (!color) style_subtle <- identity
+  if (!color) {
+    style_subtle <- identity
+  }
 
   thr <- fmt_threshold(x$threshold, type = "character")
 
-  if (is_threshold_inherited(x)){
+  if (is_threshold_inherited(x)) {
     thr <- style_subtle(thr)
   }
-
 
   header <- paste(
     paste0("<", class(x)[[1]], "> [", thr, "]"),
@@ -1199,22 +1261,26 @@ format.Logger = function(
   )
 
   appenders <- appender_summary(x$appenders)
-  inherited_appenders  <- appender_summary(x$inherited_appenders)
+  inherited_appenders <- appender_summary(x$inherited_appenders)
 
   ind <- "  "
   res <- header
 
-  if (!is.null(appenders)){
-    res <-c(
-      res, "",
-      "appenders:", paste0(ind, appenders)
+  if (!is.null(appenders)) {
+    res <- c(
+      res,
+      "",
+      "appenders:",
+      paste0(ind, appenders)
     )
   }
 
-  if (!is.null(inherited_appenders)){
+  if (!is.null(inherited_appenders)) {
     res <- c(
-      res, "",
-      "inherited appenders:", paste0(ind, inherited_appenders)
+      res,
+      "",
+      "inherited appenders:",
+      paste0(ind, inherited_appenders)
     )
   }
 
@@ -1222,22 +1288,22 @@ format.Logger = function(
 }
 
 
-
-appender_summary <- function(x){
+appender_summary <- function(x) {
   dd <- lapply(x, srs_appender)
 
-  if (!length(x)){
+  if (!length(x)) {
     return(NULL)
   }
 
-  if (is.null(names(x))){
+  if (is.null(names(x))) {
     names(x) <- ""
   }
 
-
   dd <- do.call(rbind, dd)
 
-  if (is.null(dd)) return(NULL)
+  if (is.null(dd)) {
+    return(NULL)
+  }
 
   dd$name <- ifelse(
     is.na(names(x)) | is_blank(names(x)),
@@ -1254,26 +1320,26 @@ appender_summary <- function(x){
   with(
     dd,
     paste0(
-      pad_right(name), ": ",
-      pad_right(class), " [",
-      pad_left(fmt_threshold(threshold, type = "character")), "] ",
+      pad_right(name),
+      ": ",
+      pad_right(class),
+      " [",
+      pad_left(fmt_threshold(threshold, type = "character")),
+      "] ",
       destination
     )
   )
 }
 
 
-
 # single-row-summary
-srs_appender <- function(x){
+srs_appender <- function(x) {
   data.frame(
     class = fmt_class(class(x)[[1]]),
     threshold = x$threshold,
     destination = x$destination
   )
 }
-
-
 
 
 #' @description
@@ -1298,13 +1364,11 @@ print.ancestry <- function(
   x,
   color = requireNamespace("crayon", quietly = TRUE),
   ...
-){
+) {
   assert(is_scalar_bool(color))
   cat(format(x, color = color), "\n")
   invisible(x)
 }
-
-
 
 
 #' @export
@@ -1313,18 +1377,18 @@ format.ancestry <- function(
   x,
   color = FALSE,
   ...
-){
+) {
   assert(is_scalar_bool(color))
   sps <- rep("/", length(x))
   nms <- names(x)
 
   style <- identity
 
-  if (color){
-    for (i in rev(seq_along(x))){
+  if (color) {
+    for (i in rev(seq_along(x))) {
       nms[[i]] <- style(nms[[i]])
       sps[[i]] <- style(sps[[i]])
-      if (!x[[i]]){
+      if (!x[[i]]) {
         style <- style_subtle
       }
     }
@@ -1336,9 +1400,6 @@ format.ancestry <- function(
 }
 
 
-
-
-is_threshold_inherited <- function(x){
+is_threshold_inherited <- function(x) {
   is.null(x[[".__enclos_env__"]][["private"]][[".threshold"]])
 }
-

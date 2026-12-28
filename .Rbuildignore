@@ -13,6 +13,7 @@
 ^vignettes/rsconnect.*$
 ^README\.Rmd$
 ^_pkgdown\.yml$
+^pkgdown$
 ^docs$
 ^\.httr-oauth$
 ^revdep$
@@ -20,3 +21,8 @@
 ^CRAN-SUBMISSION$
 ^doc$
 ^Meta$
+^\.claude$
+^examples$
+^openspec$
+^AGENTS\.md$
+^CLAUDE\.md$

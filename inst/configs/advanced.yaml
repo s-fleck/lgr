@@ -1,0 +1,35 @@
+# Shows features for more complex setups, as a source for snippets:
+#  - `enabled` with an environment variable, to toggle an appender per environment
+#  - a function as argument of a component (`ref:`)
+#  - `FilterInjectSystemInfo`, which adds metadata such as the host name to events.
+#    It is attached to the appenders, because filters of the root logger do not
+#    apply to events that were logged with other loggers
+version: 1
+
+layouts:
+  json:
+    class: LayoutJson
+    timestamp_fmt: { ref: "base::as.numeric" } # seconds since 1970-01-01
+
+filters:
+  systemInfo:
+    class: FilterInjectSystemInfo
+    environment: "${APP_ENVIRONMENT:-dev}"
+
+appenders:
+  console:
+    class: AppenderConsole
+    threshold: info
+    filters: [systemInfo]
+
+  metrics:
+    class: AppenderFile
+    enabled: "${METRICS_ENABLED:-false}"
+    file: logs/metrics.jsonl # the directory must exist
+    layout: json
+    filters: [systemInfo]
+
+loggers:
+  root:
+    threshold: info
+    appenders: [console, metrics]

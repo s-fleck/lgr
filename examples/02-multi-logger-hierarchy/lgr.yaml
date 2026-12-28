@@ -1,0 +1,36 @@
+version: 1
+
+layouts:
+  text:
+    class: LayoutFormat
+    fmt: "%L [%c] %m"
+
+filters:
+  force_info:
+    class: FilterForceLevel
+    level: info
+
+appenders:
+  console:
+    class: AppenderConsole
+    threshold: info
+    layout: text
+  buffer:
+    class: AppenderBuffer
+    threshold: all
+
+loggers:
+  root:
+    threshold: info
+    appenders: [console, buffer]
+
+  # events are passed on to the appenders of root, so attaching `buffer` here
+  # as well would log them twice
+  app:
+    threshold: debug
+
+  app/db:
+    threshold: all
+    filters: [force_info]
+    appenders: [buffer]
+    propagate: false

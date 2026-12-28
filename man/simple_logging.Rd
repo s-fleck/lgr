@@ -47,7 +47,7 @@ scalar}
 
 \item{pos}{\code{integer} index or \code{character} names of the appenders to remove}
 
-\item{threshold}{\code{character} or \code{integer} scalar. The minimum \link[=log_levels]{log level} that should be processed by the root logger.}
+\item{threshold}{\code{character} or \code{integer} scalar. The minimum \link[=log_levels]{log level} of the events that should be returned or shown.}
 
 \item{n}{\code{integer} scalar. Show only the last \code{n} log entries that match
 \code{threshold}}

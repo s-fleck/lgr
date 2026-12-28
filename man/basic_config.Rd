@@ -8,7 +8,7 @@ basic_config(
   file = NULL,
   fmt = "\%L [\%t] \%m",
   timestamp_fmt = "\%Y-\%m-\%d \%H:\%M:\%OS3",
-  threshold = "info",
+  threshold = NULL,
   appenders = NULL,
   console = if (is.null(appenders)) "all" else FALSE,
   console_fmt = "\%L [\%t] \%m \%f",
@@ -29,7 +29,9 @@ format instead of plain text (see \link{AppenderFile} and \link{AppenderJson}).}
 
 \item{timestamp_fmt}{see \code{\link[=format.POSIXct]{format.POSIXct()}}}
 
-\item{threshold}{\code{character} or \code{integer} scalar. The minimum \link[=log_levels]{log level} that should be processed by the root logger.}
+\item{threshold}{\code{character} or \code{integer} scalar. The minimum \link[=log_levels]{log level} that should be processed by the root logger. If \code{NULL},
+the option \code{lgr.default_threshold} is used, which defaults to \code{"info"} (see
+\link{lgr-package}).}
 
 \item{appenders}{a single \link{Appender} or a list thereof.}
 
@@ -51,7 +53,7 @@ the \code{root} Logger (lgr)
 }
 \description{
 A quick and easy way to configure the root logger. This is less powerful
-then using \code{lgr$config()} or \verb{lgr$set_*()} (see \link{Logger}), but reduces the
+then using \code{\link[=load_config]{load_config()}} or \verb{lgr$set_*()} (see \link{Logger}), but reduces the
 most common configurations to a single line of code.
 }
 \examples{
@@ -59,6 +61,7 @@ most common configurations to a single line of code.
 basic_config(file = tempfile())
 unlink(lgr$appenders$file$file)  # cleanup
 
+# log to a JSON file
 basic_config(file = tempfile(fileext = "jsonl"))
 unlink(lgr$appenders$file$file)  # cleanup
 

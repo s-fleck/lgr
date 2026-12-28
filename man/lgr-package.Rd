@@ -8,6 +8,15 @@
 \description{
 For details please refer to \code{vignette("lgr", package = "lgr")}.
 }
+\section{Configuration}{
+
+
+When lgr is loaded, the root logger logs to the console. To use a config file
+(see \link{config}), call \code{\link[=load_config]{lgr::load_config()}} once at the start of a
+script. Packages should never do that. The option \code{lgr.default_config} and the
+environment variable \code{LGR_DEFAULT_CONFIG} have no effect without that call.
+}
+
 \section{Options}{
 
 
@@ -25,16 +34,17 @@ modifying this option manually use \code{\link[=add_log_levels]{add_log_levels()
 \code{\link[=remove_log_levels]{remove_log_levels()}}}
 \item{\code{lgr.default_threshold}}{
 \code{character} or \code{integer} scalar. The minimum \link[=log_levels]{log level} that
-should be processed by the root logger. Defaults to \code{400} (\code{"info"}),
-or to the value of the environment variable \code{LGR_DEFAULT_THRESHOLD}
-if it is set. This option overrides the threshold specified in
-\code{lgr.default_config} if both are set.
+should be processed by the root logger in scripts that use lgr without a
+config, unless they set a threshold themselves. Defaults to the value of the
+environment variable \code{LGR_DEFAULT_THRESHOLD} if it is set, or else to \code{400}
+(\code{"info"}). This has no effect on configs. To change the level of a config
+from outside, use \verb{threshold: $\{LOG_LEVEL:-info\}} in the config.
 }
 \item{\code{lgr.default_config}}{
-Default configuration for the root logger. Can either be a special list
-object, a path to a YAML file, or a character scalar containing YAML
-code. See \link{logger_config} for details. Defaults to the value of the
-environment variable \code{LGR_DEFAULT_CONFIG} if it is set.
+The config that \code{\link[=load_config]{load_config()}} applies if it is called without arguments:
+a path to a YAML/JSON file, a \code{character} scalar containing YAML/JSON, or a
+\code{list}. See \link{config} for details. If this is not set, the environment
+variable \code{LGR_DEFAULT_CONFIG} is used.
 }
 \item{\code{lgr.suspend_logging}}{\code{TRUE} or \code{FALSE}. Suspend all logging for
 all loggers. Defaults to the \code{TRUE} if the environment variable
@@ -56,6 +66,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Stefan Fleck \email{stefan.b.fleck@gmail.com} (\href{https://orcid.org/0000-0003-3344-9851}{ORCID})
+
+Authors:
+\itemize{
+  \item Stefan Fleck \email{stefan.b.fleck@gmail.com} (\href{https://orcid.org/0000-0003-3344-9851}{ORCID})
+}
 
 }
 \keyword{internal}
