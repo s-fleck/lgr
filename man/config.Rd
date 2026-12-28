@@ -28,6 +28,11 @@ if that is intended.
 Existing logger objects are only reconfigured, never replaced, so references
 to them (such as the \code{lg} object of a package) stay valid.
 
+Appenders that are replaced are flushed, so that buffered events are written
+before \code{\link[=load_config]{load_config()}} returns. This does not apply to appenders with
+\code{flush_on_exit: false}. If an appender cannot be flushed, there is a warning, and
+the new config is applied nevertheless.
+
 Applying a second config replaces the first one. To combine several configs,
 for example a default and one per environment, merge them as \R lists (e.g.
 with \code{\link[utils:modifyList]{utils::modifyList()}} or the \pkg{config} package) and pass the result to
@@ -62,7 +67,24 @@ A config is a mapping with the following keys, all of which are optional:
 component definition.
 \item \code{loggers}: a mapping from logger name to logger definition. \code{root} is the root
 logger, names separated by \code{/}, such as \code{app/db}, are its descendants.
+\item \verb{$schema}: the JSON Schema for editors, see \code{\link[=config_schema_file]{config_schema_file()}}. It is
+ignored by lgr.
 }
+}
+
+\section{Example configs}{
+
+lgr comes with example configs in the directory
+\code{system.file("configs", package = "lgr")}:
+\itemize{
+\item \code{minimal.yaml}: the smallest useful config, for a first try.
+\item \code{production.yaml}: a starting point for real projects that logs to the console
+and to a JSON file.
+\item \code{advanced.yaml}: toggles, functions and injected values.
+}
+
+To copy one into your project, use
+\code{file.copy(system.file("configs", "production.yaml", package = "lgr"), "logging.yaml")}.
 }
 
 \section{Loggers}{
@@ -73,10 +95,12 @@ definition, or a list or mapping of these.
 
 Use \code{threshold: off} to silence a logger. YAML reads an unquoted \code{off} as
 \code{false}, so lgr treats \code{false} as \code{off} for every \code{threshold} and
-\code{flush_threshold} in a config.
+\code{flush_threshold} in a config. Names of log levels are accepted in any case, so
+that \verb{threshold: $\{LOG_LEVEL:-info\}} also works if \code{LOG_LEVEL} is \code{DEBUG}.
 
 Whether a logger is a \link{LoggerGlue} is not part of the config, but decided by the
-code that logs. If a config is applied before a package calls
+code that logs, because the class must match how the log messages are written
+(\code{"{x}"} or \code{"\%s"}). If a config is applied before a package calls
 \code{\link[=get_logger_glue]{get_logger_glue()}}, the logger keeps the settings from the config.
 }
 
@@ -86,6 +110,8 @@ A component definition is a mapping with a \code{class}, such as \code{AppenderC
 The remaining keys are passed on as arguments to the constructor of that class.
 For classes from other packages, use \code{pkg::Class} (e.g.
 \code{lgrExtra::AppenderDynatrace}), so that the package is loaded if necessary.
+Classes without \verb{pkg::} are only looked up in lgr, base R and the global
+environment, even if other packages are attached.
 
 For appenders with a buffer, \code{flush_threshold} is the level that triggers
 flushing. Use \code{flush_threshold: off} or leave the value empty to disable flushing
@@ -101,12 +127,24 @@ to toggle appenders: \verb{enabled: $\{METRICS_ENABLED:-false\}}. The other
 environment variables that a disabled component refers to do not have to be set.
 }
 
+\section{Relative paths}{
+
+Relative paths refer to the working directory, not to the directory of the config
+file. \link{AppenderFile} uses the path as it is given for every write, so a relative
+path follows the working directory at the time of writing, also after a later
+\code{\link[=setwd]{setwd()}}. Use absolute paths if the working directory may change or is not known,
+for example in scheduled jobs. The directory of a log file must exist.
+}
+
 \section{Functions}{
 
-Functions are given by name: \code{{ ref: name }} or \code{{ ref: "pkg::name" }}. This works
-for filters, \code{exception_handler} and all constructor arguments of components
-(e.g. \code{transform_event} of \link{LayoutJson}). For \code{exception_handler}, the name
-alone is enough. For filters, a name alone refers to an entry of the section
+Functions are given by name: \code{{ ref: name }} or \code{{ ref: "pkg::name" }}. Like
+classes, functions without \verb{pkg::} are only looked up in lgr, base R and the global
+environment.
+
+This works for filters, \code{exception_handler} and all constructor arguments of
+components (e.g. \code{transform_event} of \link{LayoutJson}). For \code{exception_handler}, the
+name alone is enough. For filters, a name alone refers to an entry of the section
 \code{filters}, and for constructor arguments it is an ordinary string. If a config is
 supplied as an \R \code{list}, it can also contain functions.
 
@@ -121,6 +159,10 @@ of a variable, it is converted to a number or boolean if possible, so that
 \verb{size: $\{SIZE\}} behaves like \code{size: 1048576}. Numbers that would be changed by
 the conversion (e.g. \code{0012} or \code{2026.10}) stay \code{character}. Substituted values are
 not interpolated again.
+
+The conversion also applies if the variable is quoted: \code{"${ID}"} becomes a number if
+\code{ID} is \code{12345}. If you need a string, add text to the variable (e.g. \verb{./$\{FILE\}}),
+or supply the config as an \R \code{list} that contains \code{Sys.getenv("ID")}.
 }
 
 \section{Security}{

@@ -23,6 +23,11 @@
 #' Existing logger objects are only reconfigured, never replaced, so references
 #' to them (such as the `lg` object of a package) stay valid.
 #'
+#' Appenders that are replaced are flushed, so that buffered events are written
+#' before [load_config()] returns. This does not apply to appenders with
+#' `flush_on_exit: false`. If an appender cannot be flushed, there is a warning, and
+#' the new config is applied nevertheless.
+#'
 #' Applying a second config replaces the first one. To combine several configs,
 #' for example a default and one per environment, merge them as \R lists (e.g.
 #' with [utils::modifyList()] or the \pkg{config} package) and pass the result to
@@ -53,6 +58,20 @@
 #'   component definition.
 #' * `loggers`: a mapping from logger name to logger definition. `root` is the root
 #'   logger, names separated by `/`, such as `app/db`, are its descendants.
+#' * `$schema`: the JSON Schema for editors, see [config_schema_file()]. It is
+#'   ignored by lgr.
+#'
+#' @section Example configs:
+#' lgr comes with example configs in the directory
+#' `system.file("configs", package = "lgr")`:
+#'
+#' * `minimal.yaml`: the smallest useful config, for a first try.
+#' * `production.yaml`: a starting point for real projects that logs to the console
+#'   and to a JSON file.
+#' * `advanced.yaml`: toggles, functions and injected values.
+#'
+#' To copy one into your project, use
+#' `file.copy(system.file("configs", "production.yaml", package = "lgr"), "logging.yaml")`.
 #'
 #' @section Loggers:
 #' A logger definition supports `threshold`, `appenders`, `filters`, `propagate`
@@ -61,10 +80,12 @@
 #'
 #' Use `threshold: off` to silence a logger. YAML reads an unquoted `off` as
 #' `false`, so lgr treats `false` as `off` for every `threshold` and
-#' `flush_threshold` in a config.
+#' `flush_threshold` in a config. Names of log levels are accepted in any case, so
+#' that `threshold: ${LOG_LEVEL:-info}` also works if `LOG_LEVEL` is `DEBUG`.
 #'
 #' Whether a logger is a [LoggerGlue] is not part of the config, but decided by the
-#' code that logs. If a config is applied before a package calls
+#' code that logs, because the class must match how the log messages are written
+#' (`"{x}"` or `"%s"`). If a config is applied before a package calls
 #' [get_logger_glue()], the logger keeps the settings from the config.
 #'
 #' @section Components:
@@ -72,6 +93,8 @@
 #' The remaining keys are passed on as arguments to the constructor of that class.
 #' For classes from other packages, use `pkg::Class` (e.g.
 #' `lgrExtra::AppenderDynatrace`), so that the package is loaded if necessary.
+#' Classes without `pkg::` are only looked up in lgr, base R and the global
+#' environment, even if other packages are attached.
 #'
 #' For appenders with a buffer, `flush_threshold` is the level that triggers
 #' flushing. Use `flush_threshold: off` or leave the value empty to disable flushing
@@ -86,11 +109,21 @@
 #' to toggle appenders: `enabled: ${METRICS_ENABLED:-false}`. The other
 #' environment variables that a disabled component refers to do not have to be set.
 #'
+#' @section Relative paths:
+#' Relative paths refer to the working directory, not to the directory of the config
+#' file. [AppenderFile] uses the path as it is given for every write, so a relative
+#' path follows the working directory at the time of writing, also after a later
+#' [setwd()]. Use absolute paths if the working directory may change or is not known,
+#' for example in scheduled jobs. The directory of a log file must exist.
+#'
 #' @section Functions:
-#' Functions are given by name: `{ ref: name }` or `{ ref: "pkg::name" }`. This works
-#' for filters, `exception_handler` and all constructor arguments of components
-#' (e.g. `transform_event` of [LayoutJson]). For `exception_handler`, the name
-#' alone is enough. For filters, a name alone refers to an entry of the section
+#' Functions are given by name: `{ ref: name }` or `{ ref: "pkg::name" }`. Like
+#' classes, functions without `pkg::` are only looked up in lgr, base R and the global
+#' environment.
+#'
+#' This works for filters, `exception_handler` and all constructor arguments of
+#' components (e.g. `transform_event` of [LayoutJson]). For `exception_handler`, the
+#' name alone is enough. For filters, a name alone refers to an entry of the section
 #' `filters`, and for constructor arguments it is an ordinary string. If a config is
 #' supplied as an \R `list`, it can also contain functions.
 #'
@@ -103,6 +136,10 @@
 #' `size: ${SIZE}` behaves like `size: 1048576`. Numbers that would be changed by
 #' the conversion (e.g. `0012` or `2026.10`) stay `character`. Substituted values are
 #' not interpolated again.
+#'
+#' The conversion also applies if the variable is quoted: `"${ID}"` becomes a number if
+#' `ID` is `12345`. If you need a string, add text to the variable (e.g. `./${FILE}`),
+#' or supply the config as an \R `list` that contains `Sys.getenv("ID")`.
 #'
 #' @section Security:
 #' Configs are **trusted input**, like \R scripts. They can create objects of any
@@ -157,8 +194,23 @@ NULL
 #' same script can run on a machine without a config. Unlike a config,
 #' `basic_config()` only resets the root logger.
 #'
-#' A config is checked before it is applied. If it is not valid, no logger is
-#' modified.
+#' If a config is not valid or cannot be loaded for another reason, no logger is
+#' modified. However, files of appenders may already have been created at that point.
+#'
+#' @section What is checked:
+#' `validate_config()` checks the structure of a config, thresholds, references to
+#' named components, whether all classes exist, and whether their constructors have
+#' the given arguments. It does not create any components, so it does not open files
+#' or connections. Disabled components are not checked.
+#'
+#' Only `load_config()` finds invalid values of arguments, such as a directory that
+#' does not exist, and references to functions that do not exist.
+#'
+#' To check the classes, `validate_config()` loads the packages that they belong to.
+#' If a package cannot be loaded, there is a warning and its classes are not checked;
+#' `load_config()` fails in that case. Classes that are defined in a script
+#' are only found if they exist in the global environment of the session that calls
+#' `validate_config()`, which is usually not the case in a CI pipeline.
 #'
 #' @param x a `character` scalar (the path to a YAML/JSON file, or a YAML/JSON
 #'   string), or a `list` following the format described in [config].
@@ -200,7 +252,7 @@ load_config <- function(x = NULL) {
 #' @return `validate_config()` returns `TRUE` (invisibly) if `x` is valid,
 #'   and throws an informative error otherwise.
 validate_config <- function(x) {
-  with_config_file(x, prepare_config(x))
+  with_config_file(x, prepare_config(x, warn_unavailable = TRUE))
   invisible(TRUE)
 }
 
@@ -214,10 +266,50 @@ validate_config <- function(x) {
 #' the VS Code YAML/JSON Schema extensions) to provide autocompletion and
 #' inline validation.
 #'
+#' @section Connecting an editor:
+#' The schema is also published at
+#' `https://s-fleck.github.io/lgr/lgr-config-schema.json`. In YAML files, refer to
+#' it in the first line. This is a comment that is read by the YAML extension of VS
+#' Code, among others:
+#'
+#' ```yaml
+#' # yaml-language-server: $schema=https://s-fleck.github.io/lgr/lgr-config-schema.json
+#' ```
+#'
+#' In JSON files, use the top-level key `$schema`, which is ignored by lgr:
+#'
+#' ```json
+#' {
+#'   "$schema": "https://s-fleck.github.io/lgr/lgr-config-schema.json",
+#'   "loggers": {
+#'     "root": {
+#'       "appenders": { "class": "AppenderConsole" }
+#'     }
+#'   }
+#' }
+#' ```
+#'
+#' The published schema belongs to the newest version of lgr. The file that
+#' `config_schema_file()` returns always matches the installed version, and also
+#' works without internet access.
+#'
 #' @return a `character` scalar: the path to the installed JSON Schema file.
 #' @export
 #' @examples
 #' config_schema_file()
+#'
+#' # `$schema` has no effect on the config
+#' cfg <- '{
+#'   "$schema": "https://s-fleck.github.io/lgr/lgr-config-schema.json",
+#'   "loggers": {
+#'     "root": {
+#'       "appenders": { "class": "AppenderConsole" }
+#'     }
+#'   }
+#' }'
+#' if (requireNamespace("jsonlite")) {
+#'   validate_config(cfg)
+#' }
 config_schema_file <- function() {
   system.file("lgr-config-schema.json", package = "lgr")
 }
@@ -237,15 +329,20 @@ get_default_config <- function() {
 # read ------------------------------------------------------------------
 
 # read, interpolate and validate
-prepare_config <- function(x) {
-  res <- normalize_thresholds(interpolate_config(read_config_source(x)))
-  validate_config_list(res)
+prepare_config <- function(x, warn_unavailable = FALSE) {
+  res <- read_config_source(x)
+  if (is.null(res)) {
+    stop(ConfigValidationError("The config is empty."))
+  }
+  res <- normalize_thresholds(interpolate_config(res))
+  validate_config_list(res, warn_unavailable = warn_unavailable)
   res
 }
 
 
 
 
+# returns `NULL` for empty configs
 read_config_source <- function(x) {
   if (is.list(x)) {
     return(x)
@@ -268,8 +365,8 @@ read_config_source <- function(x) {
   # a single line is only YAML if it parses to a mapping (e.g. `version: 1`),
   # otherwise it is most likely a mistyped path
   assert_namespace("yaml")
-  res <- tryCatch(yaml::read_yaml(text = x), error = function(e) NULL)
-  assert(is.list(res), "The config file '", x, "' does not exist.")
+  res <- tryCatch(yaml::read_yaml(text = x), error = function(e) x)
+  assert(is.null(res) || is.list(res), "The config file '", x, "' does not exist.")
   res
 }
 
@@ -314,6 +411,9 @@ parse_config_file <- function(file) {
   ext <- tolower(tools::file_ext(file))
 
   if (identical(ext, "json")) {
+    if (!any(grepl("[^[:space:]]", readLines(file, warn = FALSE), useBytes = TRUE))) {
+      return(NULL) # jsonlite would throw an error
+    }
     if (requireNamespace("jsonlite", quietly = TRUE)) {
       return(simplify_json_arrays(jsonlite::fromJSON(file, simplifyVector = FALSE)))
     }
@@ -383,10 +483,11 @@ INTERP_ESCAPE_RE <- "\\$\\$\\{[^}]*\\}"
 
 
 
-interpolate_config <- function(x) {
+# `path` is the position of `x` in the config, for error messages
+interpolate_config <- function(x, path = "") {
   if (is.list(x)) {
     if (!is.null(x[["class"]]) && !is.null(x[["enabled"]])) {
-      x[["enabled"]] <- interpolate_config(x[["enabled"]])
+      x[["enabled"]] <- interpolate_config(x[["enabled"]], config_child_path(path, "enabled"))
       if (isFALSE(x[["enabled"]])) {
         # a disabled component may refer to variables that are not set
         return(x[c("class", "enabled")])
@@ -395,7 +496,7 @@ interpolate_config <- function(x) {
 
     for (i in seq_along(x)) {
       # `x[[i]] <- NULL` would delete the element
-      x[i] <- list(interpolate_config(x[[i]]))
+      x[i] <- list(interpolate_config(x[[i]], config_child_path(path, names(x)[i], i)))
     }
     return(x)
   }
@@ -404,16 +505,15 @@ interpolate_config <- function(x) {
     if (identical(length(x), 1L)) {
       # a scalar value may be fully coerced to a non-character type (see
       # `coerce_interpolated()`)
-      return(interpolate_string(x))
+      return(interpolate_string(x, path))
     }
 
     # elements of a multi-element character vector (e.g. a bare list of
     # appender/filter name references) stay character even if a single
     # element would otherwise be eligible for numeric/boolean coercion
-    return(vapply(x, function(s) {
-      r <- interpolate_string(s)
-      if (!is.character(r)) as.character(r) else r
-    }, character(1), USE.NAMES = FALSE))
+    return(vapply(seq_along(x), function(i) {
+      as.character(interpolate_string(x[[i]], config_child_path(path, names(x)[i], i)))
+    }, character(1)))
   }
 
   x
@@ -422,15 +522,30 @@ interpolate_config <- function(x) {
 
 
 
-# YAML parsers read an unquoted `off` as `FALSE`
+# elements without a name are given by their index, which starts at 0
+config_child_path <- function(path, name, i) {
+  if (is.null(name) || is.na(name) || !nzchar(name)) {
+    sprintf("%s[%d]", path, i - 1L)
+  } else if (nzchar(path)) {
+    paste0(path, ".", name)
+  } else {
+    name
+  }
+}
+
+
+
+
+# YAML parsers read an unquoted `off` as `FALSE`, and environment variables often
+# contain uppercase levels
 normalize_thresholds <- function(x) {
   if (!is.list(x)) {
     return(x)
   }
 
   for (i in seq_along(x)) {
-    is_off <- isTRUE(names(x)[i] %in% c("threshold", "flush_threshold")) && isFALSE(x[[i]])
-    x[i] <- list(if (is_off) "off" else normalize_thresholds(x[[i]]))
+    is_thr <- isTRUE(names(x)[i] %in% c("threshold", "flush_threshold")) && !is.list(x[[i]])
+    x[i] <- list(if (is_thr) normalize_threshold(x[[i]]) else normalize_thresholds(x[[i]]))
   }
   x
 }
@@ -438,7 +553,22 @@ normalize_thresholds <- function(x) {
 
 
 
-interpolate_string <- function(s) {
+normalize_threshold <- function(x) {
+  if (isFALSE(x)) {
+    return("off")
+  }
+
+  # custom levels may contain uppercase letters
+  if (is_scalar_character(x) && !is_threshold(x) && is_threshold(tolower(x))) {
+    return(tolower(x))
+  }
+  x
+}
+
+
+
+
+interpolate_string <- function(s, path = "") {
   # all matches are substituted in a single pass, so that `${...}` inside of a
   # substituted value is never interpreted
   m <- gregexpr(paste0(INTERP_ESCAPE_RE, "|", INTERP_VAR_RE), s, perl = TRUE)
@@ -448,7 +578,7 @@ interpolate_string <- function(s) {
   }
 
   is_single_var <- grepl(INTERP_FULL_RE, s, perl = TRUE)
-  regmatches(s, m) <- list(vapply(tokens, interpolate_token, character(1)))
+  regmatches(s, m) <- list(vapply(tokens, interpolate_token, character(1), path = path))
 
   if (is_single_var) coerce_interpolated(s) else s
 }
@@ -456,7 +586,7 @@ interpolate_string <- function(s) {
 
 
 
-interpolate_token <- function(token) {
+interpolate_token <- function(token, path) {
   if (startsWith(token, "$$")) {
     return(substring(token, 2))
   }
@@ -469,8 +599,8 @@ interpolate_token <- function(token) {
 
   if (!nzchar(parts[[3]])) {
     stop(ConfigInterpolationError(sprintf(
-      "Environment variable '%s' is not set and no default was given.",
-      parts[[2]]
+      "[%s] Environment variable '%s' is not set and no default was given.",
+      path, parts[[2]]
     )))
   }
   parts[[4]]
@@ -505,11 +635,11 @@ ConfigInterpolationError <- function(message) {
 
 # validate ------------------------------------------------------------------
 
-CONFIG_TOP_LEVEL_KEYS <- c("version", "layouts", "filters", "appenders", "loggers")
+CONFIG_TOP_LEVEL_KEYS <- c("$schema", "version", "layouts", "filters", "appenders", "loggers")
 CONFIG_LOGGER_KEYS <- c("threshold", "appenders", "filters", "propagate", "exception_handler")
 
 
-validate_config_list <- function(x) {
+validate_config_list <- function(x, warn_unavailable = FALSE) {
   errs <- new_config_errors()
 
   if (!is.list(x) || (length(x) && is.null(names(x)))) {
@@ -548,11 +678,21 @@ validate_config_list <- function(x) {
     loggers <- list()
   }
   for (nm in names(loggers)) {
+    if (!identical(nm, "root") && identical(tolower(nm), "root")) {
+      errs$add(paste0("loggers.", nm), sprintf("Invalid name '%s' for the root logger.", nm), "root")
+    }
     validate_logger_def(loggers[[nm]], paste0("loggers.", nm), defs, errs)
   }
 
   validate_component_graph(defs, errs)
 
+  if (warn_unavailable && length(errs$unavailable)) {
+    warning(
+      "Some classes were not checked, because their packages are not available:\n",
+      paste0("  - ", errs$unavailable, collapse = "\n"),
+      call. = FALSE
+    )
+  }
   errs$throw_if_any()
 
   if (!any(vapply(loggers, function(def) "appenders" %in% names(def), logical(1)))) {
@@ -589,6 +729,8 @@ validate_component_def <- function(def, path, defs, errs, type) {
 
   if (!is_scalar_character(def[["class"]])) {
     errs$add(paste0(path, ".class"), "`class` must be a character scalar.")
+  } else if (!isFALSE(def[["enabled"]])) {
+    validate_constructor(def, path, errs)
   }
 
   if (!is.null(def[["enabled"]]) && !is_scalar_bool(def[["enabled"]])) {
@@ -621,6 +763,60 @@ validate_component_def <- function(def, path, defs, errs, type) {
 
 
 CONFIG_COMPONENT_STRUCTURAL_KEYS <- c("class", "layout", "filters", "appenders", "enabled")
+
+
+
+
+# check if the class exists and has the arguments, without constructing it
+validate_constructor <- function(def, path, errs) {
+  cls <- def[["class"]]
+  ctor <- tryCatch(get0_R6Class(cls), ConfigPackageError = identity)
+
+  if (inherits(ctor, "ConfigPackageError")) {
+    errs$unavailable[[ctor$package]] <- conditionMessage(ctor)
+    return(invisible())
+  }
+
+  if (is.null(ctor)) {
+    errs$add(paste0(path, ".class"), unknown_class_message(cls))
+    return(invisible())
+  }
+
+  choices <- constructor_arg_names(ctor)
+  if ("..." %in% choices) {
+    return(invisible())
+  }
+  for (k in setdiff(names(def), c("class", "enabled", choices))) {
+    # the value may be a secret, so it must not be part of the message
+    errs$add(paste0(path, ".", k), sprintf("'%s' has no argument '%s'.", cls, k), did_you_mean(k, choices))
+  }
+  invisible()
+}
+
+
+
+
+unknown_class_message <- function(x) {
+  paste0(
+    "The class '", x, "' does not exist.",
+    if (!grepl("::", x, fixed = TRUE)) " Use `pkg::ClassName` for classes from other packages."
+  )
+}
+
+
+
+
+# a class without `initialize()` inherits the one of its closest parent
+constructor_arg_names <- function(ctor) {
+  while (!is.null(ctor)) {
+    init <- ctor$public_methods$initialize
+    if (is.function(init)) {
+      return(names(formals(init)))
+    }
+    ctor <- ctor$get_inherit()
+  }
+  character(0)
+}
 
 
 
@@ -662,11 +858,11 @@ validate_layout_field <- function(x, path, defs, errs) {
 
 validate_appenders_field <- function(x, path, defs, errs) {
   entries <- normalize_appender_entries(x)
-  multi <- length(entries) > 1 || is.list(x)
+  paths <- config_entry_paths(x, entries, path)
 
   for (i in seq_along(entries)) {
     e <- entries[[i]]
-    p <- if (multi) sprintf("%s[%d]", path, i - 1L) else path
+    p <- paths[[i]]
 
     if (is_scalar_character(e)) {
       if (!e %in% names(defs$appenders)) {
@@ -686,11 +882,11 @@ validate_appenders_field <- function(x, path, defs, errs) {
 
 validate_filters_field <- function(x, path, defs, errs) {
   entries <- normalize_filter_entries(x)
-  multi <- length(entries) > 1 || is.list(x)
+  paths <- config_entry_paths(x, entries, path)
 
   for (i in seq_along(entries)) {
     e <- entries[[i]]
-    p <- if (multi) sprintf("%s[%d]", path, i - 1L) else path
+    p <- paths[[i]]
 
     if (is_scalar_character(e)) {
       if (!e %in% names(defs$filters)) {
@@ -851,11 +1047,25 @@ normalize_filter_entries <- function(x) {
 
 
 
+# `entries` are the normalized entries of the field `x`
+config_entry_paths <- function(x, entries, path) {
+  if (length(entries) > 1 || is.list(x)) {
+    sprintf("%s[%d]", path, seq_along(entries) - 1L)
+  } else {
+    rep(path, length(entries))
+  }
+}
+
+
+
+
 # error collection ----------------------------------------------------------
 
 new_config_errors <- function() {
   self <- new.env()
   self$items <- list()
+  # packages that cannot be loaded, as a mapping from their name to the reason
+  self$unavailable <- list()
 
   self$add <- function(path, message, suggestion = NULL) {
     if (!is.null(suggestion)) {
@@ -990,8 +1200,8 @@ instantiate_component <- function(def, path, resolvers) {
     return(NULL)
   }
 
-  ctor <- get0_R6Class(def[["class"]])
-  assert(!is.null(ctor), "Could not resolve R6 constructor '", def[["class"]], "' at '", path, "'.")
+  ctor <- with_component_path(path, get0_R6Class(def[["class"]]))
+  assert(!is.null(ctor), "[", path, "] ", unknown_class_message(def[["class"]]))
 
   args <- def[setdiff(names(def), c("class", "enabled"))]
   # an empty `layout:`/`filters:`/`appenders:` key is the same as none
@@ -1013,7 +1223,19 @@ instantiate_component <- function(def, path, resolvers) {
     }
   }
 
-  do.call(ctor$new, args)
+  # nested components were already constructed above, so their errors only contain
+  # their own path
+  with_component_path(path, do.call(ctor$new, args))
+}
+
+
+
+
+with_component_path <- function(path, expr) {
+  tryCatch(
+    expr,
+    error = function(e) stop(error(paste0("[", path, "] ", conditionMessage(e))))
+  )
 }
 
 
@@ -1031,20 +1253,25 @@ resolve_layout_field <- function(x, path, resolvers) {
 
 resolve_appenders_field <- function(x, path, resolvers) {
   entries <- normalize_appender_entries(x)
-  res <- lapply(entries, function(e) {
+  paths <- config_entry_paths(x, entries, path)
+  res <- lapply(seq_along(entries), function(i) {
+    e <- entries[[i]]
     if (is_scalar_character(e)) {
       resolvers$resolve_named("appenders", e)
     } else {
-      instantiate_component(e, path, resolvers)
+      instantiate_component(e, paths[[i]], resolvers)
     }
   })
-  names(res) <- config_entry_names(entries)
-  res <- res[!vapply(res, is.null, logical(1))]
 
-  for (e in res) {
-    assert(inherits(e, "Appender"), "`appenders` must be Appenders, not ", class_fmt(e))
+  for (i in seq_along(res)) {
+    assert(
+      is.null(res[[i]]) || inherits(res[[i]], "Appender"),
+      "[", paths[[i]], "] `appenders` must be Appenders, not ", class_fmt(res[[i]])
+    )
   }
-  res
+
+  names(res) <- config_entry_names(entries)
+  res[!vapply(res, is.null, logical(1))]
 }
 
 
@@ -1062,21 +1289,32 @@ config_entry_names <- function(entries) {
 
 resolve_filters_field <- function(x, path, resolvers) {
   entries <- normalize_filter_entries(x)
-  res <- lapply(entries, function(e) {
+  paths <- config_entry_paths(x, entries, path)
+  res <- lapply(seq_along(entries), function(i) {
+    e <- entries[[i]]
     if (is_scalar_character(e)) {
       resolvers$resolve_named("filters", e)
     } else if (is.list(e) && !is.null(e[["class"]])) {
-      instantiate_component(e, path, resolvers)
+      instantiate_component(e, paths[[i]], resolvers)
     } else {
-      resolve_function_value(e, path)
+      resolve_function_value(e, paths[[i]])
     }
   })
+
+  # invalid filters must fail before anything is applied
+  for (i in seq_along(res)) {
+    assert(
+      is.null(res[[i]]) || is_filter(res[[i]]),
+      "[", paths[[i]], "] `filters` must be EventFilters or functions with the single argument ",
+      "`event`, not ", class_fmt(res[[i]])
+    )
+  }
+
   nms <- config_entry_names(entries)
   if (any(nzchar(nms))) {
     names(res) <- nms
   }
-  # also checks the filters, so that invalid ones fail before anything is applied
-  standardize_filters_list(res[!vapply(res, is.null, logical(1))])
+  res[!vapply(res, is.null, logical(1))]
 }
 
 
@@ -1098,34 +1336,43 @@ resolve_function_value <- function(x, path) {
 
 
 get0_R6Class <- function(x) {
+  get0_config_object(x, R6::is.R6Class, "constructor")
+}
+
+
+
+
+get0_function <- function(x) {
+  get0_config_object(x, is.function, "function reference")
+}
+
+
+
+
+# Returns `NULL` if there is no such object. Names without a package are not looked up
+# in other packages, so that a config does not depend on which ones are loaded.
+get0_config_object <- function(x, predicate, what) {
   assert(is_scalar_character(x))
 
-  if (grepl("::", x, fixed = TRUE)) {
-    parts <- strsplit(x, "::", fixed = TRUE)[[1]]
-    assert(length(parts) == 2L, "Invalid namespaced constructor: '", x, "'")
-    pkg <- parts[[1]]
-    cls <- parts[[2]]
-    load_config_namespace(pkg, paste0("constructor '", x, "'"))
-    res <- get0(cls, envir = asNamespace(pkg), inherits = FALSE)
-
-    if (R6::is.R6Class(res)) {
-      return(res)
-    }
+  if (!grepl("^[^:]+(::[^:]+)?$", x)) {
     return(NULL)
   }
 
-  res <- get0(x, envir = parent.env(environment()))
-  if (R6::is.R6Class(res)) {
-    return(res)
+  parts <- strsplit(x, "::", fixed = TRUE)[[1]]
+  if (length(parts) == 2L) {
+    load_config_namespace(parts[[1]], paste0(what, " '", x, "'"))
+    envs <- list(asNamespace(parts[[1]]))
+  } else {
+    envs <- list(asNamespace("lgr"), baseenv(), globalenv())
   }
 
-  for (ns in loadedNamespaces()) {
-    res <- get0(x, envir = asNamespace(ns), inherits = FALSE)
-    if (R6::is.R6Class(res)) {
+  name <- parts[[length(parts)]]
+  for (env in envs) {
+    res <- get0(name, envir = env, inherits = FALSE)
+    if (predicate(res)) {
       return(res)
     }
   }
-
   NULL
 }
 
@@ -1136,46 +1383,13 @@ load_config_namespace <- function(pkg, what) {
   tryCatch(
     loadNamespace(pkg),
     error = function(e) {
-      stop(
+      msg <- paste0(
         "Package '", pkg, "' is required for ", what, " but could not be loaded: ",
-        conditionMessage(e), call. = FALSE
+        conditionMessage(e)
       )
+      stop(error(msg, "ConfigPackageError", package = pkg))
     }
   )
-}
-
-
-
-
-get0_function <- function(x) {
-  assert(is_scalar_character(x))
-
-  if (grepl("::", x, fixed = TRUE)) {
-    parts <- strsplit(x, "::", fixed = TRUE)[[1]]
-    assert(length(parts) == 2L, "Invalid namespaced function reference: '", x, "'")
-    pkg <- parts[[1]]
-    nm <- parts[[2]]
-    load_config_namespace(pkg, paste0("function reference '", x, "'"))
-    res <- get0(nm, envir = asNamespace(pkg), inherits = FALSE)
-    if (is.function(res)) {
-      return(res)
-    }
-    return(NULL)
-  }
-
-  res <- get0(x, envir = parent.env(environment()))
-  if (is.function(res)) {
-    return(res)
-  }
-
-  for (ns in loadedNamespaces()) {
-    res <- get0(x, envir = asNamespace(ns), inherits = FALSE)
-    if (is.function(res)) {
-      return(res)
-    }
-  }
-
-  NULL
 }
 
 
@@ -1184,6 +1398,8 @@ get0_function <- function(x) {
 # apply -----------------------------------------------------------------
 
 apply_config <- function(plans) {
+  replaced <- lapply(ls(envir = loggers, all.names = TRUE), function(nm) get_logger(nm)$appenders)
+
   for (nm in setdiff(ls(envir = loggers, all.names = TRUE), names(plans))) {
     get_logger(nm)$config(NULL)
   }
@@ -1205,5 +1421,50 @@ apply_config <- function(plans) {
     lg$set_exception_handler(plan$exception_handler)
   }
 
+  # only now, so that a failure cannot leave loggers half configured
+  flush_replaced_appenders(unlist(replaced, recursive = FALSE))
+
   invisible(get_logger("root"))
+}
+
+
+
+
+flush_replaced_appenders <- function(appenders) {
+  failed <- list()
+  reasons <- character(0)
+
+  flush <- function(app) {
+    # several loggers can share an appender, but a failed flush is not repeated
+    if (!any(vapply(failed, identical, logical(1), app))) {
+      tryCatch(
+        # `$flush()` of some appenders in lgrExtra fails if the buffer is empty
+        if (inherits(app, "AppenderMemory") && isTRUE(app$flush_on_exit) && length(app$buffer_events)) {
+          app$flush()
+        },
+        error = function(e) {
+          failed[[length(failed) + 1L]] <<- app
+          reasons[[length(reasons) + 1L]] <<- conditionMessage(e)
+        }
+      )
+    }
+
+    # inner buffers last, because the outer ones write to them
+    for (child in app$appenders) {
+      flush(child)
+    }
+  }
+
+  for (app in appenders) {
+    flush(app)
+  }
+
+  # only now, because warnings may be converted to errors
+  for (i in seq_along(failed)) {
+    warning(
+      "Could not flush a replaced ", class_fmt(failed[[i]], c("R6", "Filterable", "Appender")),
+      ": ", reasons[[i]], call. = FALSE
+    )
+  }
+  invisible()
 }

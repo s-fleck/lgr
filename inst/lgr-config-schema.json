@@ -6,6 +6,10 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "$schema": {
+      "description": "URL or path of this JSON Schema, for editors. Ignored by lgr.",
+      "type": "string"
+    },
     "version": {
       "description": "Config schema version. Only version 1 is currently supported.",
       "const": 1

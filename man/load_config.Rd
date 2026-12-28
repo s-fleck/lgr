@@ -32,9 +32,26 @@ the option \code{lgr.default_config} or else the environment variable
 same script can run on a machine without a config. Unlike a config,
 \code{basic_config()} only resets the root logger.
 
-A config is checked before it is applied. If it is not valid, no logger is
-modified.
+If a config is not valid or cannot be loaded for another reason, no logger is
+modified. However, files of appenders may already have been created at that point.
 }
+\section{What is checked}{
+
+\code{validate_config()} checks the structure of a config, thresholds, references to
+named components, whether all classes exist, and whether their constructors have
+the given arguments. It does not create any components, so it does not open files
+or connections. Disabled components are not checked.
+
+Only \code{load_config()} finds invalid values of arguments, such as a directory that
+does not exist, and references to functions that do not exist.
+
+To check the classes, \code{validate_config()} loads the packages that they belong to.
+If a package cannot be loaded, there is a warning and its classes are not checked;
+\code{load_config()} fails in that case. Classes that are defined in a script
+are only found if they exist in the global environment of the session that calls
+\code{validate_config()}, which is usually not the case in a CI pipeline.
+}
+
 \examples{
 cfg <- list(
   loggers = list(

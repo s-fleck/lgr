@@ -1,3 +1,4 @@
+# The smallest useful config, for a first try: log to the console
 loggers:
   root:
     threshold: info

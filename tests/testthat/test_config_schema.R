@@ -166,3 +166,31 @@ test_that("bundled example configs validate against our own config validator", {
     expect_true(validate_config(f), info = f)
   }
 })
+
+
+test_that("$schema is accepted and has no effect", {
+  skip_if_not_installed("jsonlite")
+  withr::defer(lgr$config(NULL))
+  body <- '"loggers": {"root": {"threshold": "warn", "appenders": {"buf": {"class": "AppenderBuffer"}}}}}'
+  schema <- jsonlite::fromJSON(config_schema_file(), simplifyVector = FALSE)
+  with_key <- sprintf('{"$schema": "%s", %s', schema[["$id"]], body)
+
+  results <- lapply(c(paste0("{", body), with_key), function(cfg) {
+    expect_true(validate_config(cfg))
+    load_config(cfg)
+    list(lgr$threshold, names(lgr$appenders), class(lgr$appenders$buf), lgr$filters, lgr$propagate)
+  })
+  expect_identical(results[[1]], results[[2]])
+  expect_identical(results[[2]][[1]], 300L)
+
+  expect_true("$schema" %in% names(schema$properties))
+})
+
+
+test_that("keys similar to $schema are rejected", {
+  expect_error(
+    validate_config(list(`$schemas` = "x", loggers = list(root = list(appenders = list())))),
+    "Unknown top-level key '$schemas'",
+    fixed = TRUE
+  )
+})

@@ -1,12 +1,9 @@
-# Demonstrates three additions to the config format:
-#  - `enabled` on a component definition, typically driven by env-var
-#    interpolation so ops can toggle a sink per environment
-#  - a function-valued constructor argument (`ref:`) on an ordinary
-#    argument position, not just `exception_handler`/filter entries
-#  - `FilterInjectSystemInfo`, a built-in filter that injects standard
-#    runtime metadata (hostName, rVersion, ...). It is attached to the
-#    appenders, because filters of the root logger do not apply to events
-#    that were logged with other loggers
+# Shows features for more complex setups, as a source for snippets:
+#  - `enabled` with an environment variable, to toggle an appender per environment
+#  - a function as argument of a component (`ref:`)
+#  - `FilterInjectSystemInfo`, which adds metadata such as the host name to events.
+#    It is attached to the appenders, because filters of the root logger do not
+#    apply to events that were logged with other loggers
 version: 1
 
 layouts:

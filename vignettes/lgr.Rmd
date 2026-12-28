@@ -549,6 +549,31 @@ to any logger, lgr warns that nothing will be logged.
 Packages should never call `load_config()`; how to log is up to the user of a
 package.
 
+### Example configs
+
+lgr comes with example configs that you can use as a starting point:
+
+```{r}
+list.files(system.file("configs", package = "lgr"))
+```
+
+* `minimal.yaml` is the smallest useful config, for a first try.
+* `production.yaml` is a starting point for real projects. It logs to the console
+  and to a JSON file.
+* `advanced.yaml` shows toggles, functions and injected values.
+
+Copy one into your project and adapt it:
+
+```{r eval = FALSE}
+file.copy(
+  system.file("configs", "production.yaml", package = "lgr"),
+  "logging.yaml"
+)
+```
+
+Relative paths in a config refer to the working directory, not to the directory
+of the config file. See `?config` for details.
+
 ### Default config
 
 Without arguments, `load_config()` applies the config given by the option
@@ -582,6 +607,8 @@ All keys are optional.
 * `loggers`: a mapping from logger name (`root`, or names such as `app/db`) to a
   logger definition with any of the keys `threshold`, `appenders`, `filters`,
   `propagate` and `exception_handler`.
+* `$schema`: the JSON Schema for editors, see [Validation](#validation). It is
+  ignored by lgr.
 
 Appenders, filters and layouts can be referenced by name or defined inline where
 they are used. All references to a named component share the same object.
@@ -639,7 +666,7 @@ Sys.unsetenv("LOG_LEVEL")
 `METRICS_FILE` does not have to be set in this example, because the appender is
 disabled.
 
-### Validation
+### Validation {#validation}
 
 A config is checked before any logger is modified, so an invalid config never
 leaves loggers half-configured. Errors name the file and the location of the
@@ -654,7 +681,28 @@ validate_config(list(
 ```
 
 lgr also ships a [JSON Schema](https://json-schema.org/) for autocompletion and
-validation in editors, see `config_schema_file()`.
+validation in editors. To connect it in a YAML file, add this comment as the first
+line. It is read by the YAML extension of VS Code, among others:
+
+```yaml
+# yaml-language-server: $schema=https://s-fleck.github.io/lgr/lgr-config-schema.json
+```
+
+In a JSON file, use the top-level key `$schema`:
+
+```json
+{
+  "$schema": "https://s-fleck.github.io/lgr/lgr-config-schema.json",
+  "loggers": {
+    "root": {
+      "appenders": { "class": "AppenderConsole" }
+    }
+  }
+}
+```
+
+The published schema belongs to the newest version of lgr. The path of the one that
+matches your installed version is returned by `config_schema_file()`.
 
 ### Security
 

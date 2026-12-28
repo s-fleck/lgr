@@ -503,10 +503,12 @@ test_that("invalid default thresholds are treated as not set", {
 # These need an installed version of lgr, because the behaviour while a namespace
 # is being loaded is tested. That is the case in `R CMD check`.
 run_r <- function(code, env = character(), libpath = .libPaths()) {
-  script <- withr::local_tempfile(lines = code, fileext = ".R")
+  # not with `R_LIBS`, because the startup profile that callr sets for `devtools::check()`
+  # is inherited by this process and overrides it with `.libPaths()`
+  set_libpath <- paste0(".libPaths(", paste(deparse(libpath), collapse = ""), ")")
+  script <- withr::local_tempfile(lines = c(set_libpath, code), fileext = ".R")
   withr::local_envvar(c(
-    LGR_DEFAULT_CONFIG = NA, LGR_DEFAULT_THRESHOLD = NA, LGR_SUSPEND_LOGGING = NA, R_TESTS = NA,
-    R_LIBS = paste(libpath, collapse = .Platform$path.sep)
+    LGR_DEFAULT_CONFIG = NA, LGR_DEFAULT_THRESHOLD = NA, LGR_SUSPEND_LOGGING = NA, R_TESTS = NA
   ))
   withr::local_envvar(env)
   rscript <- file.path(R.home("bin"), "Rscript")
@@ -602,21 +604,66 @@ test_that("advanced.yaml injects system info into events of all loggers", {
 })
 
 
+test_that("all example configs are valid", {
+  skip_if_not_installed("yaml")
+  files <- list.files(system.file("configs", package = "lgr"), full.names = TRUE)
+  expect_setequal(basename(files), c("minimal.yaml", "production.yaml", "advanced.yaml"))
+
+  for (f in files) {
+    expect_no_warning(expect_true(validate_config(f)))
+    expect_match(readLines(f, n = 1), "^# ", info = f)
+  }
+})
+
+
 test_that("production configs work in an empty directory", {
   skip_if_not_installed("jsonlite")
-  configs <- normalizePath(system.file("configs", c("production.yaml", "production.json"), package = "lgr"))
-  expect_length(configs, 2)
-  withr::local_envvar(LOG_FILE = NA)
+  local_clean_loggers()
+  withr::local_envvar(LOG_FILE = NA, LOG_LEVEL = NA)
+  withr::local_dir(withr::local_tempdir())
+  load_config(system.file("configs", "production.yaml", package = "lgr"))
 
-  for (cfg in configs) {
-    local_clean_loggers()
-    withr::local_dir(withr::local_tempdir())
-    load_config(cfg)
-    capture.output({
-      lgr$info("one")
-      get_logger("other")$info("two")
-      get_logger("mypkg")$info("three")
-    })
-    expect_length(readLines("application.jsonl"), 3)
-  }
+  console <- capture.output({
+    for (lg in list(lgr, get_logger("other"), get_logger("noisypkg"))) {
+      lg$error("error")
+      lg$info("info")
+      lg$debug("debug")
+    }
+  })
+  expect_length(console, 5)
+
+  events <- read_json_lines("application.jsonl")
+  expect_identical(events$logger, c("root", "root", "other", "other", "noisypkg"))
+  expect_equal(events$level, c(200, 400, 200, 400, 200))
+})
+
+
+test_that("production.yaml can be changed with environment variables", {
+  skip_if_not_installed("jsonlite")
+  local_clean_loggers()
+  file <- withr::local_tempfile(fileext = ".jsonl")
+  withr::local_envvar(LOG_FILE = file, LOG_LEVEL = "debug")
+  withr::local_dir(withr::local_tempdir())
+  load_config(system.file("configs", "production.yaml", package = "lgr"))
+
+  capture.output(get_logger("other")$debug("hello"))
+  expect_equal(read_json_lines(file)$level, 500)
+  expect_false(file.exists("application.jsonl"))
+})
+
+
+test_that("JSON config files work in an empty directory", {
+  skip_if_not_installed("jsonlite")
+  cfg <- normalizePath(rprojroot::find_testthat_root_file("testdata", "config_production.json"))
+  local_clean_loggers()
+  withr::local_envvar(LOG_FILE = NA)
+  withr::local_dir(withr::local_tempdir())
+  load_config(cfg)
+
+  capture.output({
+    lgr$info("one")
+    get_logger("other")$info("two")
+    get_logger("mypkg")$info("three")
+  })
+  expect_length(readLines("application.jsonl"), 3)
 })

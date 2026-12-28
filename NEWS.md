@@ -7,10 +7,14 @@ file, a string or a `list`. The config describes the complete logging state:
 loggers and settings that it does not contain are reset. It supports reusable
 layouts, filters and appenders, environment variables (`${VAR:-default}`),
 functions by name (`ref:`), disabling components with `enabled: false`, and
-`off` for every `threshold` and `flush_threshold`. See `?config`
+`off` for every `threshold` and `flush_threshold`. Buffered events of replaced
+appenders are written before the function returns. See `?config`, which also lists
+the example configs that come with lgr, such as `production.yaml`
 
-- **Config:** Add `validate_config()` to check a config without applying it, and
-`config_schema_file()` for a JSON Schema that editors can use
+- **Config:** Add `validate_config()` to check a config without applying it,
+including whether all classes and their arguments exist, and
+`config_schema_file()` for a JSON Schema that editors can use. The schema is also
+published on the pkgdown site, and configs can refer to it with the key `$schema`
 
 - **Docs:** Add a SKILL.md documenting how to use lgr in R packages, and
 `use_skill()` to install it into a project's coding-agent config directory
@@ -56,6 +60,11 @@ broken default config is an error instead of a warning
 root logger. It now only applies to scripts that use lgr without a config,
 including those that call `basic_config()` without a `threshold`. Use `threshold:
 ${LOG_LEVEL:-info}` to change the level of a config from outside
+
+## Removed
+
+- **Config:** Remove the example config `recommended.yaml`. Use `production.yaml`
+as a starting point instead
 
 ## Fixed
 
