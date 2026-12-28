@@ -48,7 +48,7 @@
 <li>
 <strong>Finish on the branch.</strong> Code, tests, <code>NEWS.md</code>, the version bump (see below), <code>man/</code> and OpenSpec artifacts belong in the same PR. Never open a separate PR for bookkeeping. Unrelated changes get their own branch and PR.</li>
 <li>
-<strong>Check locally</strong> before pushing: <code>devtools::test()</code> when R code changed, and <code>devtools::check()</code> when the exported API, documentation or <code>DESCRIPTION</code> changed. CI also runs <code>R CMD check</code> on every PR. Nothing lands with failures.</li>
+<strong>Check locally</strong> before pushing: <code>devtools::test()</code> when R code changed, and <code>devtools::check()</code> when the exported API, documentation or <code>DESCRIPTION</code> changed. The local checks decide whether a PR can be merged. CI also runs <code>R CMD check</code> on every PR, but don’t wait for it. If it fails after the merge, fix it in a new PR.</li>
 <li>
 <strong>Open one PR</strong> against <code>master</code>. Its title becomes the commit subject on <code>master</code>, so describe the change and leave out the <code>(#&lt;n&gt;)</code> suffix, which GitHub adds. The body says what changed and why in a few lines, plus <code>Fixes #&lt;n&gt;</code> if there is an issue.</li>
 <li>

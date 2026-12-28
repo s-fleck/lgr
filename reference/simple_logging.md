@@ -133,7 +133,7 @@ threshold()
 #> [1] 200
 lgr$info("this will be supressed")
 lgr$error("an important error message")
-#> ERROR [20:16:53.586] an important error message
+#> ERROR [20:25:13.816] an important error message
 
 # you can also specify a target to modify other loggers
 lg <- get_logger("test")
@@ -166,7 +166,7 @@ lg$config(NULL)
 # add Appenders to a Logger
 add_appender(AppenderConsole$new(), "second_console_appender")
 lgr$fatal("Multiple console appenders are a bad idea")
-#> FATAL [20:16:53.591] Multiple console appenders are a bad idea
+#> FATAL [20:25:13.822] Multiple console appenders are a bad idea
 remove_appender("second_console_appender")
 lgr$info("Good that we defined an appender name, so it's easy to remove")
 
@@ -180,17 +180,17 @@ basic_config(memory = TRUE)
 
 # log some messages
 lgr$info("a log message")
-#> INFO  [20:16:53.594] a log message
+#> INFO  [20:25:13.827] a log message
 lgr$info("another message with data", data = 1:3)
-#> INFO  [20:16:53.595] another message with data {data: (1, 2, 3)}
+#> INFO  [20:25:13.828] another message with data {data: (1, 2, 3)}
 
 show_log()
-#> INFO  [20:16:53] a log message
-#> INFO  [20:16:53] another message with data
+#> INFO  [20:25:13] a log message
+#> INFO  [20:25:13] another message with data
 show_data()
 #>   level           timestamp logger caller                       msg
-#> 1   400 2026-12-28 20:16:53   root   eval             a log message
-#> 2   400 2026-12-28 20:16:53   root   eval another message with data
+#> 1   400 2026-12-28 20:25:13   root   eval             a log message
+#> 2   400 2026-12-28 20:25:13   root   eval another message with data
 #>                      rawMsg    data
 #> 1             a log message    NULL
 #> 2 another message with data 1, 2, 3
