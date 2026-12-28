@@ -122,7 +122,7 @@ lgr::threshold("all")
 
 # edit away and watch the rstudio console!
 lgr$info("starting shed")
-shed(iris)  
+shed(iris)
 lgr$info("this will not end up in the log file")
 
 readLines(logfile)
@@ -138,12 +138,6 @@ for several years myself. There has been very little recent development
 because it’s pretty stable and contains (nearly) all planned features.
 
 Notable points that are still planned (without specific ETA):
-
-- Support for config files is heavily experimental and incomplete. This
-  is an important basic feature, but I have not yet found a great way to
-  support this in a generic way. For now, I recommend you come up with
-  your own solution if you need to lgr to work in a production
-  environment that relies on config files.
 
 - Improve the documentation. The documentation should be mostly
   complete, but is not perfect. If there’s something missing or
@@ -192,9 +186,9 @@ Extra appenders via lgrExtra:
 Other extra features:
 
 - [yaml](https://CRAN.R-project.org/package=yaml) for configuring
-  loggers via YAML files (experimental)
-- [crayon](https://github.com/r-lib/crayon) for colored console
-  output.  
+  loggers via YAML files (see
+  [`?load_config`](https://s-fleck.github.io/lgr/reference/load_config.md))
+- [crayon](https://github.com/r-lib/crayon) for colored console output.
 - [whoami](https://github.com/r-lib/whoami/blob/master/DESCRIPTION) for
   guessing the user name from various sources. You can also set the user
   name manually if you want to use it for logging.

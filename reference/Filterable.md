@@ -41,7 +41,7 @@ Other abstract classes:
 
 ------------------------------------------------------------------------
 
-### Method [`filter()`](https://rdrr.io/r/stats/filter.html)
+### `Filterable$filter()`
 
 Determine whether the LogEvent `x` should be passed on to Appenders
 (`TRUE`) or not (`FALSE`). See also the active binding `filters`.
@@ -58,7 +58,7 @@ Determine whether the LogEvent `x` should be passed on to Appenders
 
 ------------------------------------------------------------------------
 
-### Method `add_filter()`
+### `Filterable$add_filter()`
 
 Attach a filter
 
@@ -89,7 +89,7 @@ Attach a filter
 
 ------------------------------------------------------------------------
 
-### Method `remove_filter()`
+### `Filterable$remove_filter()`
 
 Remove a filter
 
@@ -106,7 +106,7 @@ Remove a filter
 
 ------------------------------------------------------------------------
 
-### Method `set_filters()`
+### `Filterable$set_filters()`
 
 Set or replace (all) Filters of parent object. See
 [EventFilter](https://s-fleck.github.io/lgr/reference/EventFilter.md)

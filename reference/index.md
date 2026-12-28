@@ -39,11 +39,20 @@ Creates and dispatches LogEvents
 - [`get_logger()`](https://s-fleck.github.io/lgr/reference/get_logger.md)
   [`get_logger_glue()`](https://s-fleck.github.io/lgr/reference/get_logger.md)
   : Get/Create a Logger
-- [`logger_config()`](https://s-fleck.github.io/lgr/reference/logger_config.md)
-  [`as_logger_config()`](https://s-fleck.github.io/lgr/reference/logger_config.md)
-  : Logger Configuration Objects
 - [`default_exception_handler()`](https://s-fleck.github.io/lgr/reference/default_exception_handler.md)
   : Demote an exception to a warning
+
+## Configuration
+
+Declarative logger configuration from YAML/JSON
+
+- [`config`](https://s-fleck.github.io/lgr/reference/config.md) :
+  Declarative Logger Configuration
+- [`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  [`validate_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  : Load or validate a logging config
+- [`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md)
+  : Location of the shipped lgr configuration JSON Schema
 
 ## Appenders
 
@@ -110,6 +119,9 @@ Filter events passed to Appenders or Loggers
   : Override the log level of all events processed by a Logger/Appender
 - [`FilterInject`](https://s-fleck.github.io/lgr/reference/FilterInject.md)
   : Inject values into all events processed by a Logger/Appender
+- [`FilterInjectSystemInfo`](https://s-fleck.github.io/lgr/reference/FilterInjectSystemInfo.md)
+  : Inject standard runtime metadata into all events processed by a
+  Logger/Appender
 - [`is_filter()`](https://s-fleck.github.io/lgr/reference/is_filter.md)
   : Check if an R Object is a Filter
 
@@ -142,6 +154,8 @@ want to extend lgr.
   : Read a JSON logfile
 - [`use_logger()`](https://s-fleck.github.io/lgr/reference/use_logger.md)
   : Setup a Simple Logger for a Package
+- [`use_skill()`](https://s-fleck.github.io/lgr/reference/use_skill.md)
+  : Install the lgr Skill File into a Project
 - [`label_levels()`](https://s-fleck.github.io/lgr/reference/label_levels.md)
   [`unlabel_levels()`](https://s-fleck.github.io/lgr/reference/label_levels.md)
   : Label/Unlabel Log Levels
@@ -169,5 +183,17 @@ Loggers
 - [`AppenderMemory`](https://s-fleck.github.io/lgr/reference/AppenderMemory.md)
   : Abstract class for logging to memory buffers
 
+## Exceptions
+
+Custom error classes this package may throw
+
 - [`CannotInitializeAbstractClassError()`](https://s-fleck.github.io/lgr/reference/CannotInitializeAbstractClassError.md)
   : Logger Error Conditions
+
+## Package
+
+Package overview
+
+- [`lgr`](https://s-fleck.github.io/lgr/reference/lgr-package.md)
+  [`lgr-package`](https://s-fleck.github.io/lgr/reference/lgr-package.md)
+  : A Fully Featured Logging Framework for R

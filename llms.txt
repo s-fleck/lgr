@@ -122,7 +122,7 @@ lgr::threshold("all")
 
 # edit away and watch the rstudio console!
 lgr$info("starting shed")
-shed(iris)  
+shed(iris)
 lgr$info("this will not end up in the log file")
 
 readLines(logfile)
@@ -138,12 +138,6 @@ for several years myself. There has been very little recent development
 because it’s pretty stable and contains (nearly) all planned features.
 
 Notable points that are still planned (without specific ETA):
-
-- Support for config files is heavily experimental and incomplete. This
-  is an important basic feature, but I have not yet found a great way to
-  support this in a generic way. For now, I recommend you come up with
-  your own solution if you need to lgr to work in a production
-  environment that relies on config files.
 
 - Improve the documentation. The documentation should be mostly
   complete, but is not perfect. If there’s something missing or
@@ -192,9 +186,9 @@ Extra appenders via lgrExtra:
 Other extra features:
 
 - [yaml](https://CRAN.R-project.org/package=yaml) for configuring
-  loggers via YAML files (experimental)
-- [crayon](https://github.com/r-lib/crayon) for colored console
-  output.  
+  loggers via YAML files (see
+  [`?load_config`](https://s-fleck.github.io/lgr/reference/load_config.md))
+- [crayon](https://github.com/r-lib/crayon) for colored console output.
 - [whoami](https://github.com/r-lib/whoami/blob/master/DESCRIPTION) for
   guessing the user name from various sources. You can also set the user
   name manually if you want to use it for logging.
@@ -280,11 +274,20 @@ Creates and dispatches LogEvents
 - [`get_logger()`](https://s-fleck.github.io/lgr/reference/get_logger.md)
   [`get_logger_glue()`](https://s-fleck.github.io/lgr/reference/get_logger.md)
   : Get/Create a Logger
-- [`logger_config()`](https://s-fleck.github.io/lgr/reference/logger_config.md)
-  [`as_logger_config()`](https://s-fleck.github.io/lgr/reference/logger_config.md)
-  : Logger Configuration Objects
 - [`default_exception_handler()`](https://s-fleck.github.io/lgr/reference/default_exception_handler.md)
   : Demote an exception to a warning
+
+## Configuration
+
+Declarative logger configuration from YAML/JSON
+
+- [`config`](https://s-fleck.github.io/lgr/reference/config.md) :
+  Declarative Logger Configuration
+- [`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  [`validate_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  : Load or validate a logging config
+- [`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md)
+  : Location of the shipped lgr configuration JSON Schema
 
 ## Appenders
 
@@ -351,6 +354,9 @@ Filter events passed to Appenders or Loggers
   : Override the log level of all events processed by a Logger/Appender
 - [`FilterInject`](https://s-fleck.github.io/lgr/reference/FilterInject.md)
   : Inject values into all events processed by a Logger/Appender
+- [`FilterInjectSystemInfo`](https://s-fleck.github.io/lgr/reference/FilterInjectSystemInfo.md)
+  : Inject standard runtime metadata into all events processed by a
+  Logger/Appender
 - [`is_filter()`](https://s-fleck.github.io/lgr/reference/is_filter.md)
   : Check if an R Object is a Filter
 
@@ -383,6 +389,8 @@ want to extend lgr.
   : Read a JSON logfile
 - [`use_logger()`](https://s-fleck.github.io/lgr/reference/use_logger.md)
   : Setup a Simple Logger for a Package
+- [`use_skill()`](https://s-fleck.github.io/lgr/reference/use_skill.md)
+  : Install the lgr Skill File into a Project
 - [`label_levels()`](https://s-fleck.github.io/lgr/reference/label_levels.md)
   [`unlabel_levels()`](https://s-fleck.github.io/lgr/reference/label_levels.md)
   : Label/Unlabel Log Levels
@@ -410,8 +418,20 @@ Loggers
 - [`AppenderMemory`](https://s-fleck.github.io/lgr/reference/AppenderMemory.md)
   : Abstract class for logging to memory buffers
 
+## Exceptions
+
+Custom error classes this package may throw
+
 - [`CannotInitializeAbstractClassError()`](https://s-fleck.github.io/lgr/reference/CannotInitializeAbstractClassError.md)
   : Logger Error Conditions
+
+## Package
+
+Package overview
+
+- [`lgr`](https://s-fleck.github.io/lgr/reference/lgr-package.md)
+  [`lgr-package`](https://s-fleck.github.io/lgr/reference/lgr-package.md)
+  : A Fully Featured Logging Framework for R
 
 # Articles
 

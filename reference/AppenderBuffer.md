@@ -3,25 +3,6 @@
 An Appender that Buffers LogEvents in-memory and and redirects them to
 other Appenders once certain conditions are met.
 
-## Fields
-
-- `appenders`, `set_appenders()`:
-
-  Like for a
-  [Logger](https://s-fleck.github.io/lgr/reference/Logger.md). Buffered
-  events will be passed on to these Appenders once a flush is triggered
-
-- `flush_on_exit, set_flush_on_exit(x)`:
-
-  `TRUE` or `FALSE`: Whether the buffer should be flushed when the
-  Appender is garbage collected (f.e when you close R)
-
-- `flush_on_rotate, set_flush_on_rotate`:
-
-  `TRUE` or `FALSE`: Whether the buffer should be flushed when the
-  Buffer is full (f.e when you close R). Setting this to off can have
-  slightly negative performance impacts.
-
 ## See also
 
 [LayoutFormat](https://s-fleck.github.io/lgr/reference/LayoutFormat.md)
@@ -37,18 +18,32 @@ Other Appenders:
 
 ## Super classes
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+-\> [`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
 -\>
-[`lgr::Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
--\>
-[`lgr::AppenderMemory`](https://s-fleck.github.io/lgr/reference/AppenderMemory.md)
+[`AppenderMemory`](https://s-fleck.github.io/lgr/reference/AppenderMemory.md)
 -\> `AppenderBuffer`
+
+## Active bindings
+
+- `appenders`:
+
+  A `list` of
+  [Appenders](https://s-fleck.github.io/lgr/reference/Appender.md). Like
+  for a [Logger](https://s-fleck.github.io/lgr/reference/Logger.md),
+  buffered events will be passed on to these Appenders once a flush is
+  triggered. See `$set_appenders()`.
+
+- `destination`:
+
+  The output destination of the `Appender` in human-readable form. This
+  is mainly used when printing information about the Appender itself.
 
 ## Methods
 
 ### Public methods
 
-- [`AppenderBuffer$new()`](#method-AppenderBuffer-new)
+- [`AppenderBuffer$new()`](#method-AppenderBuffer-initialize)
 
 - [`AppenderBuffer$flush()`](#method-AppenderBuffer-flush)
 
@@ -64,23 +59,23 @@ Other Appenders:
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
-- [`lgr::Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
-- [`lgr::Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
-- [`lgr::AppenderMemory$append()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-append)
-- [`lgr::AppenderMemory$set_buffer_size()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_buffer_size)
-- [`lgr::AppenderMemory$set_flush_on_exit()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_flush_on_exit)
-- [`lgr::AppenderMemory$set_flush_on_rotate()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_flush_on_rotate)
-- [`lgr::AppenderMemory$set_flush_threshold()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_flush_threshold)
-- [`lgr::AppenderMemory$set_should_flush()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_should_flush)
-- [`lgr::AppenderMemory$show()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-show)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
+- [`Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
+- [`AppenderMemory$append()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-append)
+- [`AppenderMemory$set_buffer_size()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_buffer_size)
+- [`AppenderMemory$set_flush_on_exit()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_flush_on_exit)
+- [`AppenderMemory$set_flush_on_rotate()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_flush_on_rotate)
+- [`AppenderMemory$set_flush_threshold()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_flush_threshold)
+- [`AppenderMemory$set_should_flush()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-set_should_flush)
+- [`AppenderMemory$show()`](https://s-fleck.github.io/lgr/reference/AppenderMemory.html#method-show)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `AppenderBuffer$new()`
 
 The [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) for this
 Appender is used only to format console output of its `$show()` method.
@@ -100,9 +95,64 @@ Appender is used only to format console output of its `$show()` method.
       filters = NULL
     )
 
+#### Arguments
+
+- `threshold`:
+
+  `character` or `integer` scalar. The minimum log level that triggers
+  this Appender. See
+  [log_levels](https://s-fleck.github.io/lgr/reference/get_log_levels.md).
+
+- `layout`:
+
+  A [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) that
+  determines how
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) are
+  formatted before being output by this Appender.
+
+- `appenders`:
+
+  single [Appender](https://s-fleck.github.io/lgr/reference/Appender.md)
+  or a `list` thereof to dispatch the buffered events to when the buffer
+  is flushed. See `$set_appenders()`.
+
+- `buffer_size`:
+
+  an `integer` scalar `>= 0`. The maximum number of
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) to
+  buffer. See `$set_buffer_size()`.
+
+- `flush_threshold`:
+
+  A `numeric` or `character`
+  [threshold](https://s-fleck.github.io/lgr/reference/get_log_levels.md)
+  that triggers flushing the buffer. See `$set_flush_threshold()`.
+
+- `flush_on_exit`:
+
+  A `logical` scalar. Should the buffer be flushed when the Appender is
+  destroyed? See `$set_flush_on_exit()`.
+
+- `flush_on_rotate`:
+
+  A `logical` scalar. Should the buffer be flushed if `buffer_size` is
+  exceeded? See `$set_flush_on_rotate()`.
+
+- `should_flush`:
+
+  A `function` with the single argument `event` that can trigger
+  flushing the buffer, or `NULL`. See `$set_should_flush()`.
+
+- `filters`:
+
+  A `list` of
+  [EventFilters](https://s-fleck.github.io/lgr/reference/EventFilter.md)
+  or predicate functions used to filter events for this Appender. See
+  [Filterable](https://s-fleck.github.io/lgr/reference/Filterable.md).
+
 ------------------------------------------------------------------------
 
-### Method [`flush()`](https://rdrr.io/r/base/connections.html)
+### `AppenderBuffer$flush()`
 
 Sends the buffer's contents to all attached Appenders and then clears
 the Buffer
@@ -113,7 +163,7 @@ the Buffer
 
 ------------------------------------------------------------------------
 
-### Method `clear()`
+### `AppenderBuffer$clear()`
 
 Clears the buffer, discarding all buffered Events
 
@@ -123,7 +173,7 @@ Clears the buffer, discarding all buffered Events
 
 ------------------------------------------------------------------------
 
-### Method `set_appenders()`
+### `AppenderBuffer$set_appenders()`
 
 Exactly like A
 [Logger](https://s-fleck.github.io/lgr/reference/Logger.md), an
@@ -147,17 +197,14 @@ Appenders.
 
 ------------------------------------------------------------------------
 
-### Method [`add_appender()`](https://s-fleck.github.io/lgr/reference/simple_logging.md)
+### `AppenderBuffer$add_appender()`
 
-Add an Appender to the AppenderBuffer
-
-Add or remove an
-[Appender](https://s-fleck.github.io/lgr/reference/Appender.md).
-Supplying a `name` is optional but recommended. After adding an Appender
-with `appender$add_appender(AppenderConsole$new(), name = "console")`
-you can refer to it via `appender$appenders$console`.
-[`remove_appender()`](https://s-fleck.github.io/lgr/reference/simple_logging.md)
-can remove an Appender by position or name.
+Add an [Appender](https://s-fleck.github.io/lgr/reference/Appender.md)
+to the AppenderBuffer. Supplying a `name` is optional but recommended.
+After adding an Appender with
+`appender$add_appender(AppenderConsole$new(), name = "console")` you can
+refer to it via `appender$appenders$console`. `$remove_appender()` can
+remove an Appender by position or name.
 
 #### Usage
 
@@ -176,7 +223,7 @@ can remove an Appender by position or name.
 
 ------------------------------------------------------------------------
 
-### Method [`remove_appender()`](https://s-fleck.github.io/lgr/reference/simple_logging.md)
+### `AppenderBuffer$remove_appender()`
 
 remove an appender
 
@@ -192,8 +239,17 @@ remove an appender
 
 ------------------------------------------------------------------------
 
-### Method [`format()`](https://rdrr.io/r/base/format.html)
+### `AppenderBuffer$format()`
+
+Format the Appender for printing (see also
+[`print.Appender()`](https://s-fleck.github.io/lgr/reference/print.Appender.md)).
 
 #### Usage
 
     AppenderBuffer$format(...)
+
+#### Arguments
+
+- `...`:
+
+  ignored

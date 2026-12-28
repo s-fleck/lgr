@@ -73,13 +73,13 @@ Other docs relevant for extending lgr:
 
 ### Public methods
 
-- [`LogEvent$new()`](#method-LogEvent-new)
+- [`LogEvent$new()`](#method-LogEvent-initialize)
 
 - [`LogEvent$clone()`](#method-LogEvent-clone)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `LogEvent$new()`
 
 The arguments to `LogEvent$new()` directly translate to the fields
 stored in the `LogEvent`. Usually these values will be scalars, but
@@ -108,6 +108,10 @@ several separate events.
 
   see **Public fields**.
 
+- `rawMsg`:
+
+  `character`. The raw log message without string interpolation.
+
 - `...`:
 
   All named arguments in `...` will be added to the LogEvent as **custom
@@ -118,7 +122,7 @@ several separate events.
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `LogEvent$clone()`
 
 The objects of this class are cloneable with this method.
 
@@ -137,17 +141,17 @@ The objects of this class are cloneable with this method.
 ``` r
 lg <- get_logger("test")
 lg$error("foo bar")
-#> ERROR [13:35:35.750] foo bar
+#> ERROR [19:30:48.962] foo bar
 
 # The last LogEvent produced by a Logger is stored in its `last_event` field
 lg$last_event  # formatted console output
-#> ERROR [2026-07-21 13:35:35] foo bar
+#> ERROR [2026-12-28 19:30:48] foo bar
 lg$last_event$values  # values stored in the event
 #> $level
 #> [1] 200
 #> 
 #> $timestamp
-#> [1] "2026-07-21 13:35:35 UTC"
+#> [1] "2026-12-28 19:30:48 UTC"
 #> 
 #> $logger
 #> [1] "test"
@@ -176,8 +180,4 @@ lg$last_event$.logger$last_event$msg
 identical(lg, lg$last_event$.logger)
 #> [1] TRUE
 lg$config(NULL)  # reset logger config
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 ```

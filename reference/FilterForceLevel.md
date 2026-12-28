@@ -8,7 +8,7 @@ Loggers, but they will also work with Appenders.
 
 ## Super class
 
-[`lgr::EventFilter`](https://s-fleck.github.io/lgr/reference/EventFilter.md)
+[`EventFilter`](https://s-fleck.github.io/lgr/reference/EventFilter.md)
 -\> `FilterForceLevel`
 
 ## Public fields
@@ -25,13 +25,13 @@ Loggers, but they will also work with Appenders.
 
 ### Public methods
 
-- [`FilterForceLevel$new()`](#method-FilterForceLevel-new)
+- [`FilterForceLevel$new()`](#method-FilterForceLevel-initialize)
 
 - [`FilterForceLevel$clone()`](#method-FilterForceLevel-clone)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `FilterForceLevel$new()`
 
 Initialize a new FilterForceLevel
 
@@ -48,7 +48,7 @@ Initialize a new FilterForceLevel
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `FilterForceLevel$clone()`
 
 The objects of this class are cloneable with this method.
 
@@ -74,12 +74,8 @@ analyse <- function(){
 }
 
 analyse()
-#> INFO  [13:35:34.009] an error with forced log level INFO
+#> INFO  [19:30:47.124] an error with forced log level INFO
 lg$error("an normal error")
-#> ERROR [13:35:34.010] an normal error
+#> ERROR [19:30:47.125] an normal error
 lg$config(NULL)  # reset config
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 ```

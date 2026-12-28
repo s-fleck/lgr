@@ -52,17 +52,29 @@ leave out the `Event` prefix.
 
 [`is_filter()`](https://s-fleck.github.io/lgr/reference/is_filter.md)
 
+## Public fields
+
+- `filter`:
+
+  A `function` with a single argument `event` that must return either
+  `TRUE` or `FALSE`. If it returns `TRUE`,
+  [Filterable](https://s-fleck.github.io/lgr/reference/Filterable.md)s
+  such as
+  [Appenders](https://s-fleck.github.io/lgr/reference/Appender.md) or
+  [Loggers](https://s-fleck.github.io/lgr/reference/Logger.md) will
+  continue processing the event, if `FALSE` the event will be discarded.
+
 ## Methods
 
 ### Public methods
 
-- [`EventFilter$new()`](#method-EventFilter-new)
+- [`EventFilter$new()`](#method-EventFilter-initialize)
 
 - [`EventFilter$clone()`](#method-EventFilter-clone)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `EventFilter$new()`
 
 Initialize a new EventFilter
 
@@ -80,7 +92,7 @@ Initialize a new EventFilter
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `EventFilter$clone()`
 
 The objects of this class are cloneable with this method.
 
@@ -107,10 +119,6 @@ lg$add_filter(f)
 lg$fatal("test")
 #> via event$.logger: 400 
 #> via .obj():       400 
-#> FATAL [13:35:33.842] test
+#> FATAL [19:30:46.953] test
 lg$config(NULL)
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 ```

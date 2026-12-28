@@ -1,11 +1,5 @@
 # Log to a rotating file
 
-Log to a rotating file
-
-Log to a rotating file
-
-## Details
-
 An extension of
 [AppenderFile](https://s-fleck.github.io/lgr/reference/AppenderFile.md)
 that rotates logfiles based on certain conditions. Please refer to the
@@ -30,25 +24,45 @@ Other Appenders:
 
 ## Super classes
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+-\> [`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
 -\>
-[`lgr::Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
--\>
-[`lgr::AppenderFile`](https://s-fleck.github.io/lgr/reference/AppenderFile.md)
+[`AppenderFile`](https://s-fleck.github.io/lgr/reference/AppenderFile.md)
 -\> `AppenderFileRotating`
 
 ## Active bindings
+
+- `size`:
+
+  The maximum size of the log file that triggers rotation. See
+  `$set_size()`.
+
+- `create_file`:
+
+  Defunct, do not use.
+
+- `compression`:
+
+  Whether backups are compressed. See `$set_compression()`.
+
+- `max_backups`:
+
+  The maximum number of backups to keep. See `$set_max_backups()`.
 
 - `backups`:
 
   A `data.frame` containing information on path, file size, etc... on
   the available backups of `file`.
 
+- `backup_dir`:
+
+  The directory that backups are stored in. See `$set_backup_dir()`.
+
 ## Methods
 
 ### Public methods
 
-- [`AppenderFileRotating$new()`](#method-AppenderFileRotating-new)
+- [`AppenderFileRotating$new()`](#method-AppenderFileRotating-initialize)
 
 - [`AppenderFileRotating$append()`](#method-AppenderFileRotating-append)
 
@@ -70,21 +84,21 @@ Other Appenders:
 
 - [`AppenderFileRotating$format()`](#method-AppenderFileRotating-format)
 
-- [`AppenderFileRotating$clone()`](#method-AppenderFileRotating-clone)
-
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
-- [`lgr::Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
-- [`lgr::Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
-- [`lgr::AppenderFile$show()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-show)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
+- [`Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
+- [`AppenderFile$show()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-show)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `AppenderFileRotating$new()`
+
+Create a new AppenderFileRotating.
 
 #### Usage
 
@@ -102,105 +116,220 @@ Inherited methods
 
 #### Arguments
 
-- `size, max_backups, compression, backup_dir, fmt`:
+- `file`:
+
+  `character` scalar. Path to the log file. If `file` does not exist it
+  will be created.
+
+- `threshold`:
+
+  `character` or `integer` scalar. The minimum log level that triggers
+  this Appender. See
+  [log_levels](https://s-fleck.github.io/lgr/reference/get_log_levels.md).
+
+- `layout`:
+
+  A [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) that
+  determines how
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) are
+  formatted before being output by this Appender.
+
+- `filters`:
+
+  A `list` of
+  [EventFilters](https://s-fleck.github.io/lgr/reference/EventFilter.md)
+  or predicate functions used to filter events for this Appender. See
+  [Filterable](https://s-fleck.github.io/lgr/reference/Filterable.md).
+
+- `size, max_backups, compression, backup_dir`:
 
   see
   [`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html)
-  for the meaning of these arguments. Note that `fmt` corresponds to
-  `format` and `backup_dir` to `dir`.
+  for the meaning of these arguments. Note that `backup_dir` corresponds
+  to `dir`.
+
+- `create_file`:
+
+  Defunct, do not use.
 
 ------------------------------------------------------------------------
 
-### Method [`append()`](https://rdrr.io/r/base/append.html)
+### `AppenderFileRotating$append()`
+
+Process a
+[LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md) `event`
+by appending it to `$file`, then rotate the file if necessary (see
+`$rotate()`). This method is usually not called by the user, but invoked
+by a [Logger](https://s-fleck.github.io/lgr/reference/Logger.md).
 
 #### Usage
 
     AppenderFileRotating$append(event)
 
+#### Arguments
+
+- `event`:
+
+  a [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md)
+
 ------------------------------------------------------------------------
 
-### Method `rotate()`
+### `AppenderFileRotating$rotate()`
+
+Rotate the log file if it meets the rotation conditions (see `$size`),
+or unconditionally if `force = TRUE`. See
+[`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html)
+for details.
 
 #### Usage
 
     AppenderFileRotating$rotate(force = FALSE)
 
+#### Arguments
+
+- `force`:
+
+  `TRUE` or `FALSE`. Force rotation regardless of whether the rotation
+  conditions are met.
+
 ------------------------------------------------------------------------
 
-### Method `prune()`
+### `AppenderFileRotating$prune()`
+
+Remove old backups so that at most `max_backups` remain. See
+[`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html).
 
 #### Usage
 
     AppenderFileRotating$prune(max_backups = self$max_backups)
 
+#### Arguments
+
+- `max_backups`:
+
+  `integer` scalar. Defaults to `$max_backups`.
+
 ------------------------------------------------------------------------
 
-### Method `set_file()`
+### `AppenderFileRotating$set_file()`
+
+Set a log file
 
 #### Usage
 
     AppenderFileRotating$set_file(file)
 
+#### Arguments
+
+- `file`:
+
+  `character` scalar. Path to the log file. If `file` does not exist it
+  will be created.
+
 ------------------------------------------------------------------------
 
-### Method `set_size()`
+### `AppenderFileRotating$set_size()`
+
+Set the maximum size of the log file that triggers rotation. See
+[`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html).
 
 #### Usage
 
     AppenderFileRotating$set_size(x)
 
+#### Arguments
+
+- `x`:
+
+  A `numeric` file size in bytes, a `character` scalar such as `"5mb"`
+  (see
+  [`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html)),
+  or `Inf` to disable size-based rotation.
+
 ------------------------------------------------------------------------
 
-### Method `set_max_backups()`
+### `AppenderFileRotating$set_max_backups()`
+
+Set the maximum number of backups to keep. See
+[`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html).
 
 #### Usage
 
     AppenderFileRotating$set_max_backups(x)
 
+#### Arguments
+
+- `x`:
+
+  `integer` scalar `>= 0`, or `Inf` to keep all backups.
+
 ------------------------------------------------------------------------
 
-### Method `set_compression()`
+### `AppenderFileRotating$set_compression()`
+
+Set whether backups should be compressed. See
+[`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html).
 
 #### Usage
 
     AppenderFileRotating$set_compression(x)
 
+#### Arguments
+
+- `x`:
+
+  `TRUE` or `FALSE`.
+
 ------------------------------------------------------------------------
 
-### Method `set_create_file()`
+### `AppenderFileRotating$set_create_file()`
+
+Defunct, do not use.
 
 #### Usage
 
     AppenderFileRotating$set_create_file(x)
 
+#### Arguments
+
+- `x`:
+
+  ignored
+
 ------------------------------------------------------------------------
 
-### Method `set_backup_dir()`
+### `AppenderFileRotating$set_backup_dir()`
+
+Set the directory that backups are stored in. See
+[`rotor::rotate()`](https://s-fleck.github.io/rotor/reference/rotate.html).
 
 #### Usage
 
     AppenderFileRotating$set_backup_dir(x)
 
-------------------------------------------------------------------------
+#### Arguments
 
-### Method [`format()`](https://rdrr.io/r/base/format.html)
+- `x`:
 
-#### Usage
-
-    AppenderFileRotating$format(color = false, ...)
+  `character` scalar. Path to the backup directory.
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `AppenderFileRotating$format()`
 
-The objects of this class are cloneable with this method.
+Format the Appender for printing (see also
+[`print.Appender()`](https://s-fleck.github.io/lgr/reference/print.Appender.md)).
 
 #### Usage
 
-    AppenderFileRotating$clone(deep = FALSE)
+    AppenderFileRotating$format(color = FALSE, ...)
 
 #### Arguments
 
-- `deep`:
+- `color`:
 
-  Whether to make a deep clone.
+  `TRUE` or `FALSE`. Output with color? Requires the package **crayon**.
+
+- `...`:
+
+  ignored

@@ -28,7 +28,7 @@ the root Logger (new Appenders added/removed, Layouts modified, etc...).
 
 ## Super class
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
 -\> `Logger`
 
 ## Active bindings
@@ -76,6 +76,11 @@ the root Logger (new Appenders added/removed, Layouts modified, etc...).
 
   A `list` of all appenders that the Logger inherits from its ancestors
 
+- `replace_empty`:
+
+  The replacement value used for empty log message arguments (`NULL` or
+  empty vectors). See `$set_replace_empty()`.
+
 - `exception_handler`:
 
   a `function`. See `$set_exception_handler` and `$handle_exception`
@@ -84,7 +89,7 @@ the root Logger (new Appenders added/removed, Layouts modified, etc...).
 
 ### Public methods
 
-- [`Logger$new()`](#method-Logger-new)
+- [`Logger$new()`](#method-Logger-initialize)
 
 - [`Logger$log()`](#method-Logger-log)
 
@@ -124,14 +129,14 @@ the root Logger (new Appenders added/removed, Layouts modified, etc...).
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `Logger$new()`
 
 **Loggers should never be instantiated directly with `Logger$new()`**
 but rather via
@@ -164,9 +169,14 @@ their ancestors.
 
   See section Active bindings.
 
+- `replace_empty`:
+
+  The replacement value used for empty log message arguments (`NULL` or
+  empty vectors). See `$set_replace_empty()`.
+
 ------------------------------------------------------------------------
 
-### Method [`log()`](https://rdrr.io/r/base/Log.html)
+### `Logger$log()`
 
 Log an event.
 
@@ -216,7 +226,7 @@ be dispatched to the relevant
 
 ------------------------------------------------------------------------
 
-### Method `fatal()`
+### `Logger$fatal()`
 
 Log an Event fatal priority
 
@@ -232,7 +242,7 @@ Log an Event fatal priority
 
 ------------------------------------------------------------------------
 
-### Method `error()`
+### `Logger$error()`
 
 Log an Event error priority
 
@@ -248,7 +258,7 @@ Log an Event error priority
 
 ------------------------------------------------------------------------
 
-### Method `warn()`
+### `Logger$warn()`
 
 Log an Event warn priority
 
@@ -264,7 +274,7 @@ Log an Event warn priority
 
 ------------------------------------------------------------------------
 
-### Method `info()`
+### `Logger$info()`
 
 Log an Event info priority
 
@@ -280,7 +290,7 @@ Log an Event info priority
 
 ------------------------------------------------------------------------
 
-### Method [`debug()`](https://rdrr.io/r/base/debug.html)
+### `Logger$debug()`
 
 Log an Event debug priority
 
@@ -296,7 +306,7 @@ Log an Event debug priority
 
 ------------------------------------------------------------------------
 
-### Method [`trace()`](https://rdrr.io/r/base/trace.html)
+### `Logger$trace()`
 
 Log an Event trace priority
 
@@ -312,7 +322,7 @@ Log an Event trace priority
 
 ------------------------------------------------------------------------
 
-### Method `list_log()`
+### `Logger$list_log()`
 
 `list_log()` is a shortcut for `do.call(Logger$log, x)`. See
 <https://github.com/s-fleck/joblog> for an R package that leverages this
@@ -337,39 +347,30 @@ jobs.
 
 ------------------------------------------------------------------------
 
-### Method `config()`
+### `Logger$config()`
 
-Load a Logger configuration.
+Configure this Logger. All settings that are not given are reset to
+their defaults. Use
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+to configure all loggers from a YAML/JSON file or an equivalent `list`.
 
 #### Usage
 
-    Logger$config(cfg, file, text, list)
+    Logger$config(cfg = NULL)
 
 #### Arguments
 
 - `cfg`:
 
-  - a special `list` object with any or all of the the following
-    elements: `appenders`, `threshold`, `filters`, `propagate`,
-    `exception_handler`,
+  - `NULL` to reset the Logger to its unconfigured state; or
 
-  - the path to a `YAML`/`JSON` config file,
-
-  - a `character` scalar containing `YAML/JSON`,
-
-  - `NULL` (to reset the logger config to the default/unconfigured
-    state)
-
-- `file, text, list`:
-
-  can be used as an alternative to `cfg` that enforces that the supplied
-  argument is of the specified type. See
-  [logger_config](https://s-fleck.github.io/lgr/reference/logger_config.md)
-  for details.
+  - a named `list` with any or all of the elements `appenders`,
+    `threshold`, `filters`, `propagate` and `exception_handler`. `NULL`
+    elements are the same as missing ones.
 
 ------------------------------------------------------------------------
 
-### Method [`add_appender()`](https://s-fleck.github.io/lgr/reference/simple_logging.md)
+### `Logger$add_appender()`
 
 Add an Appender to the Logger
 
@@ -399,7 +400,7 @@ Add an Appender to the Logger
 
 ------------------------------------------------------------------------
 
-### Method [`remove_appender()`](https://s-fleck.github.io/lgr/reference/simple_logging.md)
+### `Logger$remove_appender()`
 
 remove an appender
 
@@ -415,7 +416,7 @@ remove an appender
 
 ------------------------------------------------------------------------
 
-### Method `handle_exception()`
+### `Logger$handle_exception()`
 
 To prevent errors in the logging logic from crashing the whole script,
 Loggers pass errors they encounter to an exception handler. The default
@@ -435,7 +436,7 @@ behaviour is to demote errors to
 
 ------------------------------------------------------------------------
 
-### Method `set_exception_handler()`
+### `Logger$set_exception_handler()`
 
 Set the exception handler of a logger
 
@@ -456,7 +457,7 @@ Set the exception handler of a logger
 
 ------------------------------------------------------------------------
 
-### Method `set_propagate()`
+### `Logger$set_propagate()`
 
 Should a Logger propagate events to the Appenders of its ancestors?
 
@@ -474,7 +475,7 @@ Should a Logger propagate events to the Appenders of its ancestors?
 
 ------------------------------------------------------------------------
 
-### Method `set_threshold()`
+### `Logger$set_threshold()`
 
 Set the minimum log level of events that a Logger should process
 
@@ -492,7 +493,7 @@ Set the minimum log level of events that a Logger should process
 
 ------------------------------------------------------------------------
 
-### Method `set_appenders()`
+### `Logger$set_appenders()`
 
 Set the Logger's Appenders
 
@@ -512,7 +513,7 @@ Set the Logger's Appenders
 
 ------------------------------------------------------------------------
 
-### Method `set_replace_empty()`
+### `Logger$set_replace_empty()`
 
 Set the replacement for empty values (`NULL` or empty vectors)
 
@@ -529,7 +530,7 @@ Set the replacement for empty values (`NULL` or empty vectors)
 
 ------------------------------------------------------------------------
 
-### Method `spawn()`
+### `Logger$spawn()`
 
 Spawn a child Logger. This is very similar to using
 [`get_logger()`](https://s-fleck.github.io/lgr/reference/get_logger.md),
@@ -553,19 +554,19 @@ programmatically
 ``` r
 # lgr::lgr is the root logger that is always available
 lgr$info("Today is a good day")
-#> INFO  [13:35:35.970] Today is a good day
+#> INFO  [19:30:49.157] Today is a good day
 lgr$fatal("This is a serious error")
-#> FATAL [13:35:35.971] This is a serious error
+#> FATAL [19:30:49.158] This is a serious error
 
 # Loggers use sprintf() for string formatting by default
 lgr$info("Today is %s", Sys.Date() )
-#> INFO  [13:35:35.973] Today is 2026-07-21
+#> INFO  [19:30:49.160] Today is 2026-12-28
 
 # If no unnamed `...` are present, msg is not passed through sprintf()
 lgr$fatal("100% bad")  # so this works
-#> FATAL [13:35:35.974] 100% bad
+#> FATAL [19:30:49.161] 100% bad
 lgr$fatal("%s%% bad", 100)  # if you use unnamed arguments, you must escape %
-#> FATAL [13:35:35.975] 100% bad
+#> FATAL [19:30:49.161] 100% bad
 
 # You can create new loggers with get_logger()
 tf <- tempfile()
@@ -575,9 +576,9 @@ lg <- get_logger("mylogger")$set_appenders(AppenderFile$new(tf))
 # logger, which is by default the root logger. This is why the following
 # writes not only the file 'tf', but also to the console.
 lg$fatal("blubb")
-#> FATAL [13:35:35.978] blubb
+#> FATAL [19:30:49.164] blubb
 readLines(tf)
-#> [1] "FATAL [2026-07-21 13:35:35.978] blubb"
+#> [1] "FATAL [2026-12-28 19:30:49.164] blubb"
 
 # This logger's print() method depicts this relationship.
 child <- get_logger("lg/child")
@@ -593,20 +594,16 @@ print(child$name)
 tf2 <- tempfile()
 lg$add_appender(AppenderFile$new(tf2, layout = LayoutJson$new()))
 lg$info("Not all %s support custom fields", "appenders", type = "test")
-#> INFO  [13:35:36.002] Not all appenders support custom fields {type: `test`}
+#> INFO  [19:30:49.171] Not all appenders support custom fields {type: `test`}
 cat(readLines(tf), sep = "\n")
-#> FATAL [2026-07-21 13:35:35.978] blubb
-#> INFO  [2026-07-21 13:35:36.002] Not all appenders support custom fields {"type":"test"}
+#> FATAL [2026-12-28 19:30:49.164] blubb
+#> INFO  [2026-12-28 19:30:49.171] Not all appenders support custom fields {"type":"test"}
 cat(readLines(tf2), sep = "\n")
-#> {"level":400,"timestamp":"2026-07-21 13:35:36","logger":"mylogger","caller":"eval","msg":"Not all appenders support custom fields","type":"test"}
+#> {"level":400,"timestamp":"2026-12-28 19:30:49","logger":"mylogger","caller":"eval","msg":"Not all appenders support custom fields","type":"test"}
 
 # cleanup
 unlink(c(tf, tf2))
 lg$config(NULL)  # reset logger config
-#> <Logger> [info] mylogger
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 
 # LoggerGlue
 # You can also create a new logger that uses the awesome glue library for
@@ -623,8 +620,8 @@ if (requireNamespace("glue")){
   get_logger("glue", reset = TRUE)
 
 }
-#> FATAL [13:35:36.011] blah fizz is set to: buzz {foo: `bar`, fizz: `buzz`}
-#> FATAL [13:35:36.039] blah fizz is set to: buzz {foo: `bar`}
+#> FATAL [19:30:49.177] blah fizz is set to: buzz {foo: `bar`, fizz: `buzz`}
+#> FATAL [19:30:49.201] blah fizz is set to: buzz {foo: `bar`}
 #> <Logger> [info] glue
 #> 
 #> inherited appenders:
@@ -634,10 +631,6 @@ if (requireNamespace("glue")){
 # Configuring a Logger
 lg <- get_logger("test")
 lg$config(NULL)  # resets logger to unconfigured state
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 
 # With setters
 lg$
@@ -646,10 +639,6 @@ lg$
   set_appenders(AppenderConsole$new(threshold = "info"))
 
 lg$config(NULL)
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 
 # With a list
 lg$config(list(
@@ -657,48 +646,21 @@ lg$config(list(
   propagate = FALSE,
   appenders = list(AppenderConsole$new(threshold = "info"))
 ))
-#> <Logger> [error] test
-#> 
-#> appenders:
-#>   [[1]]: <AppenderConsole> [info] -> console
 
 lg$config(NULL)  # resets logger to unconfigured state
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 
-# Via YAML
-cfg <- "
-Logger:
-  threshold: error
-  propagate: false
-  appenders:
-    AppenderConsole:
-      threshold: info
-"
-
-lg$config(cfg)
-#> <Logger> [error] test
-#> 
-#> appenders:
-#>   AppenderConsole: <AppenderConsole> [info] -> console
-lg$config(NULL)
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
+# Use load_config() to configure all loggers with a config file, see ?config
 
 ## ------------------------------------------------
-## Method `Logger$list_log`
+## Method `Logger$list_log()`
 ## ------------------------------------------------
 
 lg <- get_logger("test")
 lg$list_log(list(level = 400, msg = "example"))
-#> INFO  [13:35:36.054] example
+#> INFO  [19:30:49.226] example
 
 ## ------------------------------------------------
-## Method `Logger$add_appender`
+## Method `Logger$add_appender()`
 ## ------------------------------------------------
 
 lg <- get_logger("test")
@@ -713,15 +675,11 @@ lg$appenders$myconsole
 #>   destination: console
 lg$remove_appender("myconsole")
 lg$config(NULL)  # reset config
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 
 ## ------------------------------------------------
-## Method `Logger$set_exception_handler`
+## Method `Logger$set_exception_handler()`
 ## ------------------------------------------------
 
 lgr$info(stop("this produces a warning instead of an error"))
-#> Warning: [2026-07-21 13:35:36.068] root ~ error in `lgr$info(stop("this produces a warning instead of an error"))`: this produces a warning instead of an error
+#> Warning: [2026-12-28 19:30:49.236] root ~ error in `lgr$info(stop("this produces a warning instead of an error"))`: this produces a warning instead of an error
 ```

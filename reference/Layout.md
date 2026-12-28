@@ -1,11 +1,5 @@
 # Abstract Class for Layouts
 
-Abstract Class for Layouts
-
-Abstract Class for Layouts
-
-## Details
-
 [Appenders](https://s-fleck.github.io/lgr/reference/Appender.md) pass
 [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) to a
 Layout which formats it for output. For the Layouts included in lgr that
@@ -51,7 +45,7 @@ Other Layouts:
 
 ------------------------------------------------------------------------
 
-### Method `format_event()`
+### `Layout$format_event()`
 
 Format a log event
 
@@ -71,25 +65,50 @@ write to an output destination.
 
   a [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md)
 
+#### Returns
+
+a `character` scalar (the formatted LogEvent), unless overridden by a
+subclass to return a different type.
+
 ------------------------------------------------------------------------
 
-### Method [`toString()`](https://rdrr.io/r/base/toString.html)
+### `Layout$toString()`
+
+Represent the Layout as a `character` scalar, e.g. for use in
+[`print()`](https://rdrr.io/r/base/print.html) methods.
 
 #### Usage
 
     Layout$toString()
 
+#### Returns
+
+a `character` scalar
+
 ------------------------------------------------------------------------
 
-### Method `set_excluded_fields()`
+### `Layout$set_excluded_fields()`
+
+Set fields to exclude from the final log output
 
 #### Usage
 
     Layout$set_excluded_fields(x)
 
+#### Arguments
+
+- `x`:
+
+  `NULL` or a `character` vector of field names. See the
+  `excluded_fields` field.
+
+#### Returns
+
+The Layout object, invisibly (for chaining).
+
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `Layout$clone()`
 
 The objects of this class are cloneable with this method.
 

@@ -25,9 +25,8 @@ Other abstract classes:
 
 ## Super classes
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
--\>
-[`lgr::Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+-\> [`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
 -\> `AppenderMemory`
 
 ## Active bindings
@@ -69,19 +68,28 @@ Other abstract classes:
   [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md).
   Contents of the buffer.
 
-- `buffer_events`:
+- `data`:
+
+  `data.frame`. Alias for `$buffer_df`.
+
+- `dt`:
+
+  `data.table`. Alias for `$buffer_dt`.
+
+- `buffer_df`:
 
   A `data.frame`. Contents of the buffer converted to a `data.frame`.
 
-- `buffer_events`:
+- `buffer_dt`:
 
-  A `data.frame`. Contents of the buffer converted to a `data.table`.
+  A `data.table`. Contents of the buffer converted to a `data.table`
+  (requires the **data.table** package).
 
 ## Methods
 
 ### Public methods
 
-- [`AppenderMemory$new()`](#method-AppenderMemory-new)
+- [`AppenderMemory$new()`](#method-AppenderMemory-initialize)
 
 - [`AppenderMemory$append()`](#method-AppenderMemory-append)
 
@@ -105,32 +113,56 @@ Other abstract classes:
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
-- [`lgr::Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
-- [`lgr::Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
+- [`Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `AppenderMemory$new()`
+
+`AppenderMemory` is an abstract class and cannot be instantiated
+directly; instantiate one of its subclasses (such as
+[AppenderBuffer](https://s-fleck.github.io/lgr/reference/AppenderBuffer.md))
+instead.
 
 #### Usage
 
     AppenderMemory$new(...)
 
+#### Arguments
+
+- `...`:
+
+  ignored
+
 ------------------------------------------------------------------------
 
-### Method [`append()`](https://rdrr.io/r/base/append.html)
+### `AppenderMemory$append()`
+
+Process a
+[LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md) `event`
+by inserting it into the in-memory buffer, flushing the buffer first if
+necessary (see `$should_flush`, `$flush_threshold`, `$flush_on_rotate`).
+This method is usually not called by the user, but invoked by a
+[Logger](https://s-fleck.github.io/lgr/reference/Logger.md).
 
 #### Usage
 
     AppenderMemory$append(event)
 
+#### Arguments
+
+- `event`:
+
+  a [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md)
+
 ------------------------------------------------------------------------
 
-### Method [`flush()`](https://rdrr.io/r/base/connections.html)
+### `AppenderMemory$flush()`
 
 Sends the buffer's contents to all attached Appenders and then clears
 the Buffer
@@ -141,7 +173,7 @@ the Buffer
 
 ------------------------------------------------------------------------
 
-### Method `clear()`
+### `AppenderMemory$clear()`
 
 Clears the buffer, discarding all buffered Events
 
@@ -151,7 +183,7 @@ Clears the buffer, discarding all buffered Events
 
 ------------------------------------------------------------------------
 
-### Method `set_buffer_size()`
+### `AppenderMemory$set_buffer_size()`
 
 Set the maximum size of the buffer
 
@@ -169,7 +201,7 @@ Set the maximum size of the buffer
 
 ------------------------------------------------------------------------
 
-### Method `set_should_flush()`
+### `AppenderMemory$set_should_flush()`
 
 Set function that can trigger flushing the buffer
 
@@ -186,7 +218,7 @@ Set function that can trigger flushing the buffer
 
 ------------------------------------------------------------------------
 
-### Method `set_flush_on_exit()`
+### `AppenderMemory$set_flush_on_exit()`
 
 Should the buffer be flushed when the Appender is destroyed?
 
@@ -202,7 +234,7 @@ Should the buffer be flushed when the Appender is destroyed?
 
 ------------------------------------------------------------------------
 
-### Method `set_flush_on_rotate()`
+### `AppenderMemory$set_flush_on_rotate()`
 
 Should the buffer be flushed if `buffer_size` is exceeded?
 
@@ -218,7 +250,7 @@ Should the buffer be flushed if `buffer_size` is exceeded?
 
 ------------------------------------------------------------------------
 
-### Method `set_flush_threshold()`
+### `AppenderMemory$set_flush_threshold()`
 
 Set threshold that triggers flushing
 
@@ -236,7 +268,7 @@ Set threshold that triggers flushing
 
 ------------------------------------------------------------------------
 
-### Method `show()`
+### `AppenderMemory$show()`
 
 Display the contents of the log table. Relies on the `$format_event`
 method of the
@@ -261,8 +293,21 @@ this Appender.
 
 ------------------------------------------------------------------------
 
-### Method [`format()`](https://rdrr.io/r/base/format.html)
+### `AppenderMemory$format()`
+
+Format the Appender for printing (see also
+[`print.Appender()`](https://s-fleck.github.io/lgr/reference/print.Appender.md)).
 
 #### Usage
 
     AppenderMemory$format(color = FALSE, ...)
+
+#### Arguments
+
+- `color`:
+
+  `TRUE` or `FALSE`. Output with color? Requires the package **crayon**.
+
+- `...`:
+
+  ignored

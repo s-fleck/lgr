@@ -16,7 +16,7 @@ Other Layouts:
 
 ## Super class
 
-[`lgr::Layout`](https://s-fleck.github.io/lgr/reference/Layout.md) -\>
+[`Layout`](https://s-fleck.github.io/lgr/reference/Layout.md) -\>
 `LayoutJson`
 
 ## Active bindings
@@ -43,7 +43,7 @@ Other Layouts:
 
 ### Public methods
 
-- [`LayoutJson$new()`](#method-LayoutJson-new)
+- [`LayoutJson$new()`](#method-LayoutJson-initialize)
 
 - [`LayoutJson$format_event()`](#method-LayoutJson-format_event)
 
@@ -65,11 +65,11 @@ Other Layouts:
 
 Inherited methods
 
-- [`lgr::Layout$set_excluded_fields()`](https://s-fleck.github.io/lgr/reference/Layout.html#method-set_excluded_fields)
+- [`Layout$set_excluded_fields()`](https://s-fleck.github.io/lgr/reference/Layout.html#method-set_excluded_fields)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `LayoutJson$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
@@ -89,7 +89,7 @@ Creates a new instance of this
 - `toJSON_args`:
 
   a list of arguments passed to
-  [`jsonlite::toJSON()`](https://jeroen.r-universe.dev/jsonlite/reference/fromJSON.html),
+  [`jsonlite::toJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html),
 
 - `timestamp_fmt`:
 
@@ -97,7 +97,7 @@ Creates a new instance of this
   `transform_event` but `before transform_event_names`
 
   - `NULL`: formatting of the timestamp is left to
-    [`jsonlite::toJSON()`](https://jeroen.r-universe.dev/jsonlite/reference/fromJSON.html),
+    [`jsonlite::toJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html),
 
   - a `character` scalar as for
     [`format.POSIXct()`](https://rdrr.io/r/base/strptime.html), or
@@ -105,7 +105,7 @@ Creates a new instance of this
   - a `function` that returns a vector of the same length as its
     ([POSIXct](https://rdrr.io/r/base/DateTimeClasses.html)) input. The
     returned vector can be of any type supported by
-    [`jsonlite::toJSON()`](https://jeroen.r-universe.dev/jsonlite/reference/fromJSON.html).
+    [`jsonlite::toJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html).
 
 - `transform_event`:
 
@@ -129,15 +129,27 @@ Creates a new instance of this
 
 ------------------------------------------------------------------------
 
-### Method `format_event()`
+### `LayoutJson$format_event()`
+
+Format a LogEvent as JSON
 
 #### Usage
 
     LayoutJson$format_event(event)
 
+#### Arguments
+
+- `event`:
+
+  a [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md)
+
+#### Returns
+
+a `character` scalar containing the JSON representation of `event`
+
 ------------------------------------------------------------------------
 
-### Method `set_toJSON_args()`
+### `LayoutJson$set_toJSON_args()`
 
 #### Usage
 
@@ -151,7 +163,7 @@ Creates a new instance of this
 
 ------------------------------------------------------------------------
 
-### Method `set_timestamp_fmt()`
+### `LayoutJson$set_timestamp_fmt()`
 
 #### Usage
 
@@ -166,7 +178,7 @@ Creates a new instance of this
 
 ------------------------------------------------------------------------
 
-### Method `set_transform_event()`
+### `LayoutJson$set_transform_event()`
 
 #### Usage
 
@@ -180,7 +192,7 @@ Creates a new instance of this
 
 ------------------------------------------------------------------------
 
-### Method `set_transform_event_names()`
+### `LayoutJson$set_transform_event_names()`
 
 #### Usage
 
@@ -190,12 +202,16 @@ Creates a new instance of this
 
 - `x`:
 
-  a named `character` vector or a function that accepts a `character`
-  vector of field names as its single argument.
+  a named `character` vector, a named `list` of scalar `character`
+  values (as produced by parsing a YAML/JSON mapping, e.g. in a
+  declarative
+  [config](https://s-fleck.github.io/lgr/reference/config.md)), or a
+  function that accepts a `character` vector of field names as its
+  single argument.
 
 ------------------------------------------------------------------------
 
-### Method [`toString()`](https://rdrr.io/r/base/toString.html)
+### `LayoutJson$toString()`
 
 Represent the `LayoutJson` class as a string
 
@@ -205,7 +221,7 @@ Represent the `LayoutJson` class as a string
 
 ------------------------------------------------------------------------
 
-### Method [`parse()`](https://rdrr.io/r/base/parse.html)
+### `LayoutJson$parse()`
 
 Read and parse file written using this Layout
 
@@ -224,7 +240,7 @@ This can be used by the `$data` active binding of an
 
 ------------------------------------------------------------------------
 
-### Method `read()`
+### `LayoutJson$read()`
 
 Read a file written using this Layout (without parsing)
 
@@ -252,7 +268,7 @@ This can be used by the `$show()` method of an
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `LayoutJson$clone()`
 
 The objects of this class are cloneable with this method.
 
@@ -281,14 +297,14 @@ event <- LogEvent$new(
 
 lo <- LayoutJson$new()
 lo$format_event(event)
-#> {"level":200,"timestamp":"2026-07-21 13:35:35","logger":"dummy logger","caller":null,"msg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
+#> {"level":200,"timestamp":"2026-12-28 19:30:48","logger":"dummy logger","caller":null,"msg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
 
 lo <- LayoutJson$new(
   transform_event_names = toupper,
   excluded_fields = c("RAWMSG", "CALLER"))
 
 lo$format_event(event)
-#> {"LEVEL":200,"TIMESTAMP":"2026-07-21 13:35:35","LOGGER":"dummy logger","MSG":"a test message","CUSTOM_FIELD":"LayoutJson can handle arbitrary fields"} 
+#> {"LEVEL":200,"TIMESTAMP":"2026-12-28 19:30:48","LOGGER":"dummy logger","MSG":"a test message","CUSTOM_FIELD":"LayoutJson can handle arbitrary fields"} 
 
 lo <- LayoutJson$new(
   transform_event = function(e) {
@@ -300,5 +316,5 @@ lo <- LayoutJson$new(
   excluded_fields = c("RAWMSG", "CALLER"))
 
 lo$format_event(event)
-#> {"level":200,"timestamp":"Tue Jul 21 13:35:35 2026","logger":"dummy logger","caller":null,"msg":"A TEST MESSAGE","rawMsg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
+#> {"level":200,"timestamp":"Mon Dec 28 19:30:48 2026","logger":"dummy logger","caller":null,"msg":"A TEST MESSAGE","rawMsg":"a test message","custom_field":"LayoutJson can handle arbitrary fields"} 
 ```

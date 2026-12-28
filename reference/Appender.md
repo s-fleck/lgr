@@ -39,10 +39,22 @@ Other Appenders:
 
 ## Super class
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
 -\> `Appender`
 
 ## Active bindings
+
+- `threshold`:
+
+  `integer` scalar. The minimum log level that triggers this Appender.
+  See `$set_threshold()`.
+
+- `layout`:
+
+  The [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) that
+  this Appender uses to format
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md). See
+  `$set_layout()`.
 
 - `destination`:
 
@@ -53,7 +65,7 @@ Other Appenders:
 
 ### Public methods
 
-- [`Appender$new()`](#method-Appender-new)
+- [`Appender$new()`](#method-Appender-initialize)
 
 - [`Appender$append()`](#method-Appender-append)
 
@@ -65,22 +77,43 @@ Other Appenders:
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `Appender$new()`
+
+Create a new Appender. Appenders are usually not instantiated directly,
+but through one of their non-abstract subclasses (such as
+[AppenderConsole](https://s-fleck.github.io/lgr/reference/AppenderConsole.md)
+or
+[AppenderFile](https://s-fleck.github.io/lgr/reference/AppenderFile.md)).
 
 #### Usage
 
     Appender$new(layout = Layout$new(), threshold = NA_integer_)
 
+#### Arguments
+
+- `layout`:
+
+  A [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) that
+  determines how
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) are
+  formatted before being output by this Appender.
+
+- `threshold`:
+
+  `character` or `integer` scalar. The minimum log level that triggers
+  this Appender. See
+  [log_levels](https://s-fleck.github.io/lgr/reference/get_log_levels.md).
+
 ------------------------------------------------------------------------
 
-### Method [`append()`](https://rdrr.io/r/base/append.html)
+### `Appender$append()`
 
 Process a
 [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md) `event`.
@@ -91,9 +124,15 @@ This method is usually not called by the user, but invoked by a
 
     Appender$append(event)
 
+#### Arguments
+
+- `event`:
+
+  a [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md)
+
 ------------------------------------------------------------------------
 
-### Method `set_threshold()`
+### `Appender$set_threshold()`
 
 Set the minimum log level that triggers this Appender. See
 [`threshold()`](https://s-fleck.github.io/lgr/reference/simple_logging.md)
@@ -112,7 +151,7 @@ for examples
 
 ------------------------------------------------------------------------
 
-### Method `set_layout()`
+### `Appender$set_layout()`
 
 Set the `Layout` that this Appender will use for formatting `LogEvents`
 
@@ -120,10 +159,32 @@ Set the `Layout` that this Appender will use for formatting `LogEvents`
 
     Appender$set_layout(layout)
 
+#### Arguments
+
+- `layout`:
+
+  A [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) that
+  determines how
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) are
+  formatted before being output by this Appender.
+
 ------------------------------------------------------------------------
 
-### Method [`format()`](https://rdrr.io/r/base/format.html)
+### `Appender$format()`
+
+Format the Appender for printing (see also
+[`print.Appender()`](https://s-fleck.github.io/lgr/reference/print.Appender.md)).
 
 #### Usage
 
     Appender$format(color = FALSE, ...)
+
+#### Arguments
+
+- `color`:
+
+  `TRUE` or `FALSE`. Output with color? Requires the package **crayon**.
+
+- `...`:
+
+  ignored

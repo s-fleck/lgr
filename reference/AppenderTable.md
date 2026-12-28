@@ -31,27 +31,26 @@ Other Appenders:
 
 ## Super classes
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
--\>
-[`lgr::Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+-\> [`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
 -\> `AppenderTable`
 
 ## Active bindings
 
 - `data`:
 
-  `character` scalar. Contents of the table, parsed to a `data.frame`.
+  `data.frame`. Contents of the table, parsed to a `data.frame`.
 
-- `data`:
+- `dt`:
 
-  `character` scalar. Like `$data`, but returns a `data.table` instead
-  (requires the **data.table** package).
+  Like `$data`, but returns a `data.table` instead (requires the
+  **data.table** package).
 
 ## Methods
 
 ### Public methods
 
-- [`AppenderTable$new()`](#method-AppenderTable-new)
+- [`AppenderTable$new()`](#method-AppenderTable-initialize)
 
 - [`AppenderTable$show()`](#method-AppenderTable-show)
 
@@ -59,25 +58,35 @@ Other Appenders:
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
-- [`lgr::Appender$append()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-append)
-- [`lgr::Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
-- [`lgr::Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Appender$append()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-append)
+- [`Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
+- [`Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `AppenderTable$new()`
+
+`AppenderTable` is an abstract class and cannot be instantiated
+directly; instantiate one of its subclasses (such as `AppenderDbi` from
+[lgrExtra](https://github.com/s-fleck/lgrExtra)) instead.
 
 #### Usage
 
     AppenderTable$new(...)
 
+#### Arguments
+
+- `...`:
+
+  ignored
+
 ------------------------------------------------------------------------
 
-### Method `show()`
+### `AppenderTable$show()`
 
 Show recent log entries
 
@@ -99,8 +108,21 @@ Show recent log entries
 
 ------------------------------------------------------------------------
 
-### Method [`format()`](https://rdrr.io/r/base/format.html)
+### `AppenderTable$format()`
+
+Format the Appender for printing (see also
+[`print.Appender()`](https://s-fleck.github.io/lgr/reference/print.Appender.md)).
 
 #### Usage
 
     AppenderTable$format(color = FALSE, ...)
+
+#### Arguments
+
+- `color`:
+
+  `TRUE` or `FALSE`. Output with color? Requires the package **crayon**.
+
+- `...`:
+
+  ignored

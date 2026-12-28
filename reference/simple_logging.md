@@ -101,8 +101,8 @@ show_data(target = lgr::lgr)
 - threshold:
 
   `character` or `integer` scalar. The minimum [log
-  level](https://s-fleck.github.io/lgr/reference/get_log_levels.md) that
-  should be processed by the root logger.
+  level](https://s-fleck.github.io/lgr/reference/get_log_levels.md) of
+  the events that should be returned or shown.
 
 - n:
 
@@ -133,7 +133,7 @@ threshold()
 #> [1] 200
 lgr$info("this will be supressed")
 lgr$error("an important error message")
-#> ERROR [13:35:41.690] an important error message
+#> ERROR [19:30:54.570] an important error message
 
 # you can also specify a target to modify other loggers
 lg <- get_logger("test")
@@ -160,15 +160,13 @@ lg$threshold
 
 # cleanup
 lgr$config(NULL)
-#> <LoggerRoot> [info] root
 lg$config(NULL)
-#> <Logger> [info] test
 
 
 # add Appenders to a Logger
 add_appender(AppenderConsole$new(), "second_console_appender")
 lgr$fatal("Multiple console appenders are a bad idea")
-#> FATAL [13:35:41.698] Multiple console appenders are a bad idea
+#> FATAL [19:30:54.577] Multiple console appenders are a bad idea
 remove_appender("second_console_appender")
 lgr$info("Good that we defined an appender name, so it's easy to remove")
 
@@ -182,22 +180,21 @@ basic_config(memory = TRUE)
 
 # log some messages
 lgr$info("a log message")
-#> INFO  [13:35:41.704] a log message
+#> INFO  [19:30:54.581] a log message
 lgr$info("another message with data", data = 1:3)
-#> INFO  [13:35:41.705] another message with data {data: (1, 2, 3)}
+#> INFO  [19:30:54.582] another message with data {data: (1, 2, 3)}
 
 show_log()
-#> INFO  [13:35:41] a log message
-#> INFO  [13:35:41] another message with data
+#> INFO  [19:30:54] a log message
+#> INFO  [19:30:54] another message with data
 show_data()
 #>   level           timestamp logger caller                       msg
-#> 1   400 2026-07-21 13:35:41   root   eval             a log message
-#> 2   400 2026-07-21 13:35:41   root   eval another message with data
+#> 1   400 2026-12-28 19:30:54   root   eval             a log message
+#> 2   400 2026-12-28 19:30:54   root   eval another message with data
 #>                      rawMsg    data
 #> 1             a log message    NULL
 #> 2 another message with data 1, 2, 3
 
 # cleanup
 lgr$config(NULL)
-#> <LoggerRoot> [info] root
 ```

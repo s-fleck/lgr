@@ -25,7 +25,7 @@ Other Layouts:
 
 ## Super class
 
-[`lgr::Layout`](https://s-fleck.github.io/lgr/reference/Layout.md) -\>
+[`Layout`](https://s-fleck.github.io/lgr/reference/Layout.md) -\>
 `LayoutGlue`
 
 ## Active bindings
@@ -39,7 +39,7 @@ Other Layouts:
 
 ### Public methods
 
-- [`LayoutGlue$new()`](#method-LayoutGlue-new)
+- [`LayoutGlue$new()`](#method-LayoutGlue-initialize)
 
 - [`LayoutGlue$format_event()`](#method-LayoutGlue-format_event)
 
@@ -53,11 +53,13 @@ Other Layouts:
 
 Inherited methods
 
-- [`lgr::Layout$set_excluded_fields()`](https://s-fleck.github.io/lgr/reference/Layout.html#method-set_excluded_fields)
+- [`Layout$set_excluded_fields()`](https://s-fleck.github.io/lgr/reference/Layout.html#method-set_excluded_fields)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `LayoutGlue$new()`
+
+Create a new `LayoutGlue` object. Requires the package glue.
 
 #### Usage
 
@@ -65,41 +67,96 @@ Inherited methods
       fmt = "{pad_right(colorize_levels(toupper(level_name)), 5)} [{timestamp}] {msg}"
     )
 
+#### Arguments
+
+- `fmt`:
+
+  A string that will be interpreted by
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html)
+
 ------------------------------------------------------------------------
 
-### Method `format_event()`
+### `LayoutGlue$format_event()`
+
+Format a LogEvent using
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html)
 
 #### Usage
 
     LayoutGlue$format_event(event)
 
+#### Arguments
+
+- `event`:
+
+  a [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md)
+
+#### Returns
+
+a `character` scalar
+
 ------------------------------------------------------------------------
 
-### Method `set_fmt()`
+### `LayoutGlue$set_fmt()`
+
+Set the `fmt` field
 
 #### Usage
 
     LayoutGlue$set_fmt(x)
 
+#### Arguments
+
+- `x`:
+
+  see the `fmt` field
+
+#### Returns
+
+The LayoutGlue object, invisibly (for chaining).
+
 ------------------------------------------------------------------------
 
-### Method `set_colors()`
+### `LayoutGlue$set_colors()`
+
+Store a `list` of coloring functions for later use. `LayoutGlue` does
+not apply these automatically within `$format_event()` — colorize log
+levels directly in the glue template instead (e.g. via
+[`colorize_levels()`](https://s-fleck.github.io/lgr/reference/colorize_levels.md),
+see the class examples).
 
 #### Usage
 
     LayoutGlue$set_colors(x)
 
+#### Arguments
+
+- `x`:
+
+  `NULL`, or a `list` of `functions` (like the ones provided by the
+  package crayon).
+
+#### Returns
+
+The LayoutGlue object, invisibly (for chaining).
+
 ------------------------------------------------------------------------
 
-### Method [`toString()`](https://rdrr.io/r/base/toString.html)
+### `LayoutGlue$toString()`
+
+Represent the Layout as a `character` scalar
 
 #### Usage
 
     LayoutGlue$toString()
 
+#### Returns
+
+a `character` scalar
+
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `LayoutGlue$clone()`
 
 The objects of this class are cloneable with this method.
 
@@ -122,7 +179,7 @@ lg <- get_logger("test")$
 
 lg$appenders[[1]]$set_layout(LayoutGlue$new())
 lg$fatal("test")
-#> FATAL [2026-07-21 13:35:35.066678] test
+#> FATAL [2026-12-28 19:30:48.222073] test
 
 
 # All fields of the LogEvent are available, even custom ones
@@ -132,8 +189,4 @@ lg$appenders[[1]]$layout$set_fmt(
 lg$fatal("test", custom = "foobar")
 #> test fatal(100) eval: TEST {custom: foobar}
 lg$config(NULL)  # reset logger config
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 ```

@@ -1,5 +1,7 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://s-fleck.github.io/lgr/404.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/AGENTS.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/CLAUDE.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/LICENSE-text.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/LICENSE.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/articles/index.html</loc></url>
@@ -20,6 +22,7 @@
 <url><loc>https://s-fleck.github.io/lgr/reference/EventFilter.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/FilterForceLevel.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/FilterInject.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/reference/FilterInjectSystemInfo.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/Filterable.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/Layout.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/LayoutFormat.html</loc></url>
@@ -32,6 +35,8 @@
 <url><loc>https://s-fleck.github.io/lgr/reference/as_LogEvent.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/basic_config.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/colorize_levels.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/reference/config.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/reference/config_schema_file.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/default_exception_handler.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/event_list.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/get_log_levels.html</loc></url>
@@ -40,7 +45,7 @@
 <url><loc>https://s-fleck.github.io/lgr/reference/is_filter.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/label_levels.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/lgr-package.html</loc></url>
-<url><loc>https://s-fleck.github.io/lgr/reference/logger_config.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/reference/load_config.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/logger_index.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/logger_tree.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/pad_right.html</loc></url>
@@ -56,6 +61,7 @@
 <url><loc>https://s-fleck.github.io/lgr/reference/system_infos.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/toString.LogEvent.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/use_logger.html</loc></url>
+<url><loc>https://s-fleck.github.io/lgr/reference/use_skill.html</loc></url>
 <url><loc>https://s-fleck.github.io/lgr/reference/with_log_level.html</loc></url>
 </urlset>
 

@@ -8,7 +8,7 @@ Appenders.
 
 ## Super class
 
-[`lgr::EventFilter`](https://s-fleck.github.io/lgr/reference/EventFilter.md)
+[`EventFilter`](https://s-fleck.github.io/lgr/reference/EventFilter.md)
 -\> `FilterInject`
 
 ## Public fields
@@ -23,13 +23,13 @@ Appenders.
 
 ### Public methods
 
-- [`FilterInject$new()`](#method-FilterInject-new)
+- [`FilterInject$new()`](#method-FilterInject-initialize)
 
 - [`FilterInject$clone()`](#method-FilterInject-clone)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `FilterInject$new()`
 
 Initialize a new FilterInject
 
@@ -50,7 +50,7 @@ Initialize a new FilterInject
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `FilterInject$clone()`
 
 The objects of this class are cloneable with this method.
 
@@ -76,12 +76,8 @@ analyse <- function(){
 }
 
 analyse()
-#> ERROR [13:35:34.174] an error with forced custom 'type'-field {type: `analysis`}
+#> ERROR [19:30:47.286] an error with forced custom 'type'-field {type: `analysis`}
 lg$error("an normal error")
-#> ERROR [13:35:34.179] an normal error
+#> ERROR [19:30:47.290] an normal error
 lg$config(NULL)  # reset config
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 ```

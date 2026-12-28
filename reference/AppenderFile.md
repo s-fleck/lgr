@@ -10,18 +10,6 @@ AppenderJson, which is a shortcut for `AppenderFile` preconfigured with
 [LayoutFormat](https://s-fleck.github.io/lgr/reference/LayoutFormat.md),
 [LayoutJson](https://s-fleck.github.io/lgr/reference/LayoutJson.md)
 
-[LayoutFormat](https://s-fleck.github.io/lgr/reference/LayoutFormat.md),
-[LayoutJson](https://s-fleck.github.io/lgr/reference/LayoutJson.md)
-
-Other Appenders:
-[`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md),
-[`AppenderBuffer`](https://s-fleck.github.io/lgr/reference/AppenderBuffer.md),
-[`AppenderConsole`](https://s-fleck.github.io/lgr/reference/AppenderConsole.md),
-[`AppenderFileRotating`](https://s-fleck.github.io/lgr/reference/AppenderFileRotating.md),
-[`AppenderFileRotatingDate`](https://s-fleck.github.io/lgr/reference/AppenderFileRotatingDate.md),
-[`AppenderFileRotatingTime`](https://s-fleck.github.io/lgr/reference/AppenderFileRotatingTime.md),
-[`AppenderTable`](https://s-fleck.github.io/lgr/reference/AppenderTable.md)
-
 Other Appenders:
 [`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md),
 [`AppenderBuffer`](https://s-fleck.github.io/lgr/reference/AppenderBuffer.md),
@@ -33,9 +21,8 @@ Other Appenders:
 
 ## Super classes
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
--\>
-[`lgr::Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+-\> [`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
 -\> `AppenderFile`
 
 ## Active bindings
@@ -52,16 +39,21 @@ Other Appenders:
   [LayoutJson](https://s-fleck.github.io/lgr/reference/LayoutJson.md)).
   Will throw an error if `Layout` does not support parsing.
 
-- `data`:
+- `dt`:
 
-  `character` scalar. Like `$data`, but returns a `data.table` instead
-  (requires the **data.table** package).
+  Like `$data`, but returns a `data.table` instead (requires the
+  **data.table** package).
+
+- `destination`:
+
+  The output destination of the `Appender` in human-readable form. This
+  is mainly used when printing information about the Appender itself.
 
 ## Methods
 
 ### Public methods
 
-- [`AppenderFile$new()`](#method-AppenderFile-new)
+- [`AppenderFile$new()`](#method-AppenderFile-initialize)
 
 - [`AppenderFile$append()`](#method-AppenderFile-append)
 
@@ -71,17 +63,19 @@ Other Appenders:
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
-- [`lgr::Appender$format()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-format)
-- [`lgr::Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
-- [`lgr::Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Appender$format()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-format)
+- [`Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
+- [`Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `AppenderFile$new()`
+
+Create a new AppenderFile.
 
 #### Usage
 
@@ -92,17 +86,56 @@ Inherited methods
       filters = NULL
     )
 
+#### Arguments
+
+- `file`:
+
+  `character` scalar. Path to the log file. If `file` does not exist it
+  will be created.
+
+- `threshold`:
+
+  `character` or `integer` scalar. The minimum log level that triggers
+  this Appender. See
+  [log_levels](https://s-fleck.github.io/lgr/reference/get_log_levels.md).
+
+- `layout`:
+
+  A [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) that
+  determines how
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) are
+  formatted before being output by this Appender.
+
+- `filters`:
+
+  A `list` of
+  [EventFilters](https://s-fleck.github.io/lgr/reference/EventFilter.md)
+  or predicate functions used to filter events for this Appender. See
+  [Filterable](https://s-fleck.github.io/lgr/reference/Filterable.md).
+
 ------------------------------------------------------------------------
 
-### Method [`append()`](https://rdrr.io/r/base/append.html)
+### `AppenderFile$append()`
+
+Process a
+[LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md) `event`
+by appending it to `$file`. This method is usually not called by the
+user, but invoked by a
+[Logger](https://s-fleck.github.io/lgr/reference/Logger.md).
 
 #### Usage
 
     AppenderFile$append(event)
 
+#### Arguments
+
+- `event`:
+
+  a [LogEvent](https://s-fleck.github.io/lgr/reference/LogEvent.md)
+
 ------------------------------------------------------------------------
 
-### Method `set_file()`
+### `AppenderFile$set_file()`
 
 Set a log file
 
@@ -119,7 +152,7 @@ Set a log file
 
 ------------------------------------------------------------------------
 
-### Method `show()`
+### `AppenderFile$show()`
 
 Display the contents of the log file.
 
@@ -141,33 +174,34 @@ Display the contents of the log file.
 
 ## Super classes
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
--\>
-[`lgr::Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
--\> `lgr::AppenderFile` -\> `AppenderJson`
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+-\> [`Appender`](https://s-fleck.github.io/lgr/reference/Appender.md)
+-\> `AppenderFile` -\> `AppenderJson`
 
 ## Methods
 
 ### Public methods
 
-- [`AppenderJson$new()`](#method-AppenderJson-new)
+- [`AppenderJson$new()`](#method-AppenderJson-initialize)
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
-- [`lgr::Appender$format()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-format)
-- [`lgr::Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
-- [`lgr::Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
-- [`lgr::AppenderFile$append()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-append)
-- [`lgr::AppenderFile$set_file()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-set_file)
-- [`lgr::AppenderFile$show()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-show)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Appender$format()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-format)
+- [`Appender$set_layout()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_layout)
+- [`Appender$set_threshold()`](https://s-fleck.github.io/lgr/reference/Appender.html#method-set_threshold)
+- [`AppenderFile$append()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-append)
+- [`AppenderFile$set_file()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-set_file)
+- [`AppenderFile$show()`](https://s-fleck.github.io/lgr/reference/AppenderFile.html#method-show)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `AppenderJson$new()`
+
+Create a new AppenderJson.
 
 #### Usage
 
@@ -177,6 +211,34 @@ Inherited methods
       layout = LayoutJson$new(),
       filters = NULL
     )
+
+#### Arguments
+
+- `file`:
+
+  `character` scalar. Path to the log file. If `file` does not exist it
+  will be created.
+
+- `threshold`:
+
+  `character` or `integer` scalar. The minimum log level that triggers
+  this Appender. See
+  [log_levels](https://s-fleck.github.io/lgr/reference/get_log_levels.md).
+
+- `layout`:
+
+  A [Layout](https://s-fleck.github.io/lgr/reference/Layout.md) that
+  determines how
+  [LogEvents](https://s-fleck.github.io/lgr/reference/LogEvent.md) are
+  formatted before being output by this Appender. Defaults to
+  [LayoutJson](https://s-fleck.github.io/lgr/reference/LayoutJson.md).
+
+- `filters`:
+
+  A `list` of
+  [EventFilters](https://s-fleck.github.io/lgr/reference/EventFilter.md)
+  or predicate functions used to filter events for this Appender. See
+  [Filterable](https://s-fleck.github.io/lgr/reference/Filterable.md).
 
 ## Examples
 
@@ -195,21 +257,17 @@ lg$add_appender(
 )
 
 lg$info("A test message")
-#> INFO  [13:35:31.940] A test message
+#> INFO  [19:30:45.309] A test message
 
 readLines(default)
-#> [1] "INFO  [2026-07-21 13:35:31.940] A test message"
+#> [1] "INFO  [2026-12-28 19:30:45.309] A test message"
 readLines(fancy)
-#> [1] "[2026-07-21 13:35:31.940] eval(): INFO  A test message"
+#> [1] "[2026-12-28 19:30:45.309] eval(): INFO  A test message"
 readLines(json)
-#> [1] "{\"level\":400,\"timestamp\":\"2026-07-21 13:35:31\",\"logger\":\"test\",\"caller\":\"eval\",\"msg\":\"A test message\"}"
+#> [1] "{\"level\":400,\"timestamp\":\"2026-12-28 19:30:45\",\"logger\":\"test\",\"caller\":\"eval\",\"msg\":\"A test message\"}"
 
 # cleanup
 lg$config(NULL)
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 unlink(default)
 unlink(fancy)
 unlink(json)
@@ -222,21 +280,17 @@ lg$info("A test message")
 lg$info("A test message %s strings", "with format strings", and = "custom_fields")
 
 lg$appenders[[1]]$show()
-#> {"level":400,"timestamp":"2026-07-21 13:35:31","logger":"test","caller":"eval","msg":"A test message"}
-#> {"level":400,"timestamp":"2026-07-21 13:35:31","logger":"test","caller":"eval","msg":"A test message with format strings strings","and":"custom_fields"}
+#> {"level":400,"timestamp":"2026-12-28 19:30:45","logger":"test","caller":"eval","msg":"A test message"}
+#> {"level":400,"timestamp":"2026-12-28 19:30:45","logger":"test","caller":"eval","msg":"A test message with format strings strings","and":"custom_fields"}
 lg$appenders[[1]]$data
 #>   level           timestamp logger caller
-#> 1   400 2026-07-21 13:35:31   test   eval
-#> 2   400 2026-07-21 13:35:31   test   eval
+#> 1   400 2026-12-28 19:30:45   test   eval
+#> 2   400 2026-12-28 19:30:45   test   eval
 #>                                          msg           and
 #> 1                             A test message          <NA>
 #> 2 A test message with format strings strings custom_fields
 
 # cleanup
 lg$config(NULL)
-#> <Logger> [info] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [all] -> console
 unlink(tf)
 ```

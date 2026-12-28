@@ -1,11 +1,5 @@
 # LoggerGlue
 
-LoggerGlue
-
-LoggerGlue
-
-## Details
-
 `LoggerGlue` uses
 [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) instead
 of [`base::sprintf()`](https://rdrr.io/r/base/sprintf.html) to construct
@@ -23,15 +17,23 @@ for examples.
 
 ## Super classes
 
-[`lgr::Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
--\> [`lgr::Logger`](https://s-fleck.github.io/lgr/reference/Logger.md)
--\> `LoggerGlue`
+[`Filterable`](https://s-fleck.github.io/lgr/reference/Filterable.md)
+-\> [`Logger`](https://s-fleck.github.io/lgr/reference/Logger.md) -\>
+`LoggerGlue`
+
+## Active bindings
+
+- `transformer`:
+
+  `NULL` or a `function`. The `.transformer` passed to
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) for
+  string interpolation. See `$set_transformer()`.
 
 ## Methods
 
 ### Public methods
 
-- [`LoggerGlue$new()`](#method-LoggerGlue-new)
+- [`LoggerGlue$new()`](#method-LoggerGlue-initialize)
 
 - [`LoggerGlue$fatal()`](#method-LoggerGlue-fatal)
 
@@ -55,23 +57,29 @@ for examples.
 
 Inherited methods
 
-- [`lgr::Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
-- [`lgr::Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
-- [`lgr::Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
-- [`lgr::Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
-- [`lgr::Logger$add_appender()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-add_appender)
-- [`lgr::Logger$config()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-config)
-- [`lgr::Logger$handle_exception()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-handle_exception)
-- [`lgr::Logger$remove_appender()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-remove_appender)
-- [`lgr::Logger$set_appenders()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_appenders)
-- [`lgr::Logger$set_exception_handler()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_exception_handler)
-- [`lgr::Logger$set_propagate()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_propagate)
-- [`lgr::Logger$set_replace_empty()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_replace_empty)
-- [`lgr::Logger$set_threshold()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_threshold)
+- [`Filterable$add_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-add_filter)
+- [`Filterable$filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-filter)
+- [`Filterable$remove_filter()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-remove_filter)
+- [`Filterable$set_filters()`](https://s-fleck.github.io/lgr/reference/Filterable.html#method-set_filters)
+- [`Logger$add_appender()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-add_appender)
+- [`Logger$config()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-config)
+- [`Logger$handle_exception()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-handle_exception)
+- [`Logger$remove_appender()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-remove_appender)
+- [`Logger$set_appenders()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_appenders)
+- [`Logger$set_exception_handler()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_exception_handler)
+- [`Logger$set_propagate()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_propagate)
+- [`Logger$set_replace_empty()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_replace_empty)
+- [`Logger$set_threshold()`](https://s-fleck.github.io/lgr/reference/Logger.html#method-set_threshold)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `LoggerGlue$new()`
+
+Create a new `LoggerGlue`. As with
+[Logger\$new()](https://s-fleck.github.io/lgr/reference/Logger.md), you
+should not normally call this directly but use
+[`get_logger_glue()`](https://s-fleck.github.io/lgr/reference/get_logger.md)
+instead.
 
 #### Usage
 
@@ -86,57 +94,222 @@ Inherited methods
       transformer = NULL
     )
 
+#### Arguments
+
+- `name, appenders, threshold, filters, exception_handler, propagate`:
+
+  See section Active bindings.
+
+- `replace_empty`:
+
+  The replacement value used for empty log message arguments (`NULL` or
+  empty vectors). See `$set_replace_empty()`.
+
+- `transformer`:
+
+  `NULL` or a `function` with two arguments (`text`, `envir`) that is
+  passed on to
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) as
+  its `.transformer` argument to customize string interpolation. See
+  `$set_transformer()`.
+
 ------------------------------------------------------------------------
 
-### Method `fatal()`
+### `LoggerGlue$fatal()`
+
+Log an Event fatal priority using
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) for
+string interpolation.
 
 #### Usage
 
     LoggerGlue$fatal(..., caller = get_caller(-8L), .envir = parent.frame())
 
+#### Arguments
+
+- `...`:
+
+  unnamed `character` fragments are glued together with
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) to
+  construct the log message; named arguments are turned into custom
+  fields (a leading `.` in the name suppresses this). See the class
+  description for details.
+
+- `.envir`:
+
+  the environment in which `glue()` evaluates `{expr}` placeholders. See
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html).
+
+- `msg, ..., caller`:
+
+  see `$log()`
+
 ------------------------------------------------------------------------
 
-### Method `error()`
+### `LoggerGlue$error()`
+
+Log an Event error priority using
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) for
+string interpolation.
 
 #### Usage
 
     LoggerGlue$error(..., caller = get_caller(-8L), .envir = parent.frame())
 
+#### Arguments
+
+- `...`:
+
+  unnamed `character` fragments are glued together with
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) to
+  construct the log message; named arguments are turned into custom
+  fields (a leading `.` in the name suppresses this). See the class
+  description for details.
+
+- `.envir`:
+
+  the environment in which `glue()` evaluates `{expr}` placeholders. See
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html).
+
+- `msg, ..., caller`:
+
+  see `$log()`
+
 ------------------------------------------------------------------------
 
-### Method `warn()`
+### `LoggerGlue$warn()`
+
+Log an Event warn priority using
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) for
+string interpolation.
 
 #### Usage
 
     LoggerGlue$warn(..., caller = get_caller(-8L), .envir = parent.frame())
 
+#### Arguments
+
+- `...`:
+
+  unnamed `character` fragments are glued together with
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) to
+  construct the log message; named arguments are turned into custom
+  fields (a leading `.` in the name suppresses this). See the class
+  description for details.
+
+- `.envir`:
+
+  the environment in which `glue()` evaluates `{expr}` placeholders. See
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html).
+
+- `msg, ..., caller`:
+
+  see `$log()`
+
 ------------------------------------------------------------------------
 
-### Method `info()`
+### `LoggerGlue$info()`
+
+Log an Event info priority using
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) for
+string interpolation.
 
 #### Usage
 
     LoggerGlue$info(..., caller = get_caller(-8L), .envir = parent.frame())
 
+#### Arguments
+
+- `...`:
+
+  unnamed `character` fragments are glued together with
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) to
+  construct the log message; named arguments are turned into custom
+  fields (a leading `.` in the name suppresses this). See the class
+  description for details.
+
+- `.envir`:
+
+  the environment in which `glue()` evaluates `{expr}` placeholders. See
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html).
+
+- `msg, ..., caller`:
+
+  see `$log()`
+
 ------------------------------------------------------------------------
 
-### Method [`debug()`](https://rdrr.io/r/base/debug.html)
+### `LoggerGlue$debug()`
+
+Log an Event debug priority using
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) for
+string interpolation.
 
 #### Usage
 
     LoggerGlue$debug(..., caller = get_caller(-8L), .envir = parent.frame())
 
+#### Arguments
+
+- `...`:
+
+  unnamed `character` fragments are glued together with
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) to
+  construct the log message; named arguments are turned into custom
+  fields (a leading `.` in the name suppresses this). See the class
+  description for details.
+
+- `.envir`:
+
+  the environment in which `glue()` evaluates `{expr}` placeholders. See
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html).
+
+- `msg, ..., caller`:
+
+  see `$log()`
+
 ------------------------------------------------------------------------
 
-### Method [`trace()`](https://rdrr.io/r/base/trace.html)
+### `LoggerGlue$trace()`
+
+Log an Event trace priority using
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) for
+string interpolation.
 
 #### Usage
 
     LoggerGlue$trace(..., caller = get_caller(-8L), .envir = parent.frame())
 
+#### Arguments
+
+- `...`:
+
+  unnamed `character` fragments are glued together with
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) to
+  construct the log message; named arguments are turned into custom
+  fields (a leading `.` in the name suppresses this). See the class
+  description for details.
+
+- `.envir`:
+
+  the environment in which `glue()` evaluates `{expr}` placeholders. See
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html).
+
+- `msg, ..., caller`:
+
+  see `$log()`
+
 ------------------------------------------------------------------------
 
-### Method [`log()`](https://rdrr.io/r/base/Log.html)
+### `LoggerGlue$log()`
+
+Log an event, constructing the message with
+[`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) instead
+of [`sprintf()`](https://rdrr.io/r/base/sprintf.html). Unlike
+`Logger$log()`, there is no dedicated `msg` argument: unnamed fragments
+in `...` are glued together to form the message, and named arguments are
+available to `glue()` as temporary variables (and become custom fields
+unless their name starts with `.`).
 
 #### Usage
 
@@ -148,25 +321,75 @@ Inherited methods
       .envir = parent.frame()
     )
 
+#### Arguments
+
+- `level`:
+
+  a `character` or `integer` scalar. See
+  [log_levels](https://s-fleck.github.io/lgr/reference/get_log_levels.md).
+
+- `...`:
+
+  unnamed `character` fragments are glued together with
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) to
+  construct the log message; named arguments are turned into custom
+  fields (a leading `.` in the name suppresses this).
+
+- `timestamp`:
+
+  [POSIXct](https://rdrr.io/r/base/DateTimeClasses.html). Timestamp of
+  the event.
+
+- `caller`:
+
+  a `character` scalar. The name of the calling function.
+
+- `.envir`:
+
+  the environment in which `glue()` evaluates `{expr}` placeholders. See
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html).
+
 ------------------------------------------------------------------------
 
-### Method `list_log()`
+### `LoggerGlue$list_log()`
+
+`list_log()` is a shortcut for `do.call(LoggerGlue$log, x)`. Unlike
+`Logger$list_log()`, an element named `msg` in `x` is treated as an
+unnamed `glue()` fragment rather than a dedicated message argument.
 
 #### Usage
 
     LoggerGlue$list_log(x)
 
+#### Arguments
+
+- `x`:
+
+  a named `list` that must at least contain the named elements `level`
+  and `timestamp`
+
 ------------------------------------------------------------------------
 
-### Method `spawn()`
+### `LoggerGlue$spawn()`
+
+Spawn a child `LoggerGlue`. Equivalent to
+`get_logger_glue(paste0(name, "/", child))`.
 
 #### Usage
 
     LoggerGlue$spawn(name)
 
+#### Arguments
+
+- `name`:
+
+  `character` vector. Name of the child logger
+  `get_logger("foo/bar")$spawn("baz")` is equivalent to
+  `get_logger("foo/bar/baz")`
+
 ------------------------------------------------------------------------
 
-### Method `set_transformer()`
+### `LoggerGlue$set_transformer()`
 
 Set the transformer for glue string interpolation
 

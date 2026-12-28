@@ -27,7 +27,11 @@ get_logger_glue(name)
   a `logical` scalar. If `TRUE` the logger is reset to an unconfigured
   state. Unlike `$config(NULL)` this also replaces a `LoggerGlue` with
   vanilla `Logger`. Please note that this will invalidate Logger
-  references created before the reset call (see examples).
+  references created before the reset call (see examples). The root
+  logger is the exception: since it is a package-level singleton
+  (`lgr`), `get_logger("root", reset = TRUE)` resets it in place
+  (exactly like `lgr$config(NULL)`) rather than replacing the object, so
+  existing `lgr` references remain valid.
 
 ## Value
 
@@ -40,7 +44,7 @@ lg <- get_logger("log/ger/test")
 # equivalent to
 lg <- get_logger(c("log", "ger", "test"))
 lg$warn("a %s message", "warning")
-#> WARN  [13:35:39.450] a warning message
+#> WARN  [19:30:52.495] a warning message
 lg
 #> <Logger> [info] log/ger/test
 #> 
@@ -56,7 +60,7 @@ if (requireNamespace('glue')){
   lg <- get_logger_glue("log/ger")
 }
 lg$warn("a {.text} message", .text = "warning")
-#> WARN  [13:35:39.472] a warning message
+#> WARN  [19:30:52.500] a warning message
 
 # completely reset 'glue' to an unconfigured vanilla Logger
 get_logger("log/ger", reset = TRUE)
@@ -65,10 +69,10 @@ get_logger("log/ger", reset = TRUE)
 #> inherited appenders:
 #>   console: <AppenderConsole> [all] -> console
 # WARNING: this invalidates existing references to the Logger
-try(lg$info("lg has been invalidated an no longer works"))
-#> Warning: [2026-07-21 13:35:39.476] log/ger ~ error in `lg$info("lg has been invalidated an no longer works")`: Trying to log via a Logger reference that is no longer valid. Logger references become invalid when you reset a Logger with `get_logger(reset = TRUE)`. Please re-create the Logger reference with `get_logger(log/ger)`
+try(lg$info("lg has been invalidated and no longer works"))
+#> Warning: [2026-12-28 19:30:52.519] log/ger ~ error in `lg$info("lg has been invalidated and no longer works")`: Trying to log via a Logger reference that is no longer valid. Logger references become invalid when you reset a Logger with `get_logger(reset = TRUE)`. Please re-create the Logger reference with `get_logger(log/ger)`
 
 lg <- get_logger("log/ger")
 lg$info("now all is well again")
-#> INFO  [13:35:39.478] now all is well again
+#> INFO  [19:30:52.521] now all is well again
 ```

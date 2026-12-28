@@ -75,60 +75,38 @@ scalar for [`format()`](https://rdrr.io/r/base/format.html)
 
 ## Format Tokens
 
-- `%t`:
+- `%t` The timestamp of the message, formatted according to
+  `timestamp_fmt`
 
-  The timestamp of the message, formatted according to `timestamp_fmt`)
+- `%l` the log level, lowercase `character` representation
 
-- `%l`:
+- `%L` the log level, uppercase `character` representation
 
-  the log level, lowercase `character` representation
+- `%k` the log level, first letter of lowercase `character`
+  representation
 
-- `%L`:
+- `%K` the log level, first letter of uppercase `character`
+  representation
 
-  the log level, uppercase `character` representation
+- `%n` the log level, `integer` representation
 
-- `%k`:
+- `%g` the name of the logger
 
-  the log level, first letter of lowercase `character` representation
-
-- `%K`:
-
-  the log level, first letter of uppercase `character` representation
-
-- `%n`:
-
-  the log level, `integer` representation
-
-- `%g`:
-
-  the name of the logger
-
-- `%p`:
-
-  the PID (process ID). Useful when logging code that uses multiple
+- `%p` the PID (process ID). Useful when logging code that uses multiple
   threads.
 
-- `%c`:
+- `%c` the calling function
 
-  the calling function
+- `%m` the log message
 
-- `%m`:
+- `%r` the raw log message (without string interpolation)
 
-  the log message
-
-- `%r`:
-
-  the raw log message (without string interpolation)
-
-- `%f`:
-
-  all custom fields of `x` in a pseudo-JSON like format that is
+- `%f` all custom fields of `x` in a pseudo-JSON like format that is
   optimized for human readability and console output
 
-- `%j`:
-
-  all custom fields of `x` in proper JSON. This requires that you have
-  **jsonlite** installed and does not support colors as opposed to `%f`
+- `%j` all custom fields of `x` in proper JSON. This requires that you
+  have **jsonlite** installed and does not support colors as opposed to
+  `%f`
 
 ## Examples
 
@@ -138,11 +116,11 @@ x <- LogEvent$new(
   level = 300, msg = "a test event", caller = "testfun()", logger = lgr
 )
 print(x)
-#> WARN  [2026-07-21 13:35:40] a test event
+#> WARN  [2026-12-28 19:30:53] a test event
 print(x, fmt = c("%t (%p) %c: %n - %m"))
-#> 2026-07-21 13:35:40 (6576) testfun(): 300 - a test event
+#> 2026-12-28 19:30:53 (6393) testfun(): 300 - a test event
 print(x, colors = NULL)
-#> WARN  [2026-07-21 13:35:40] a test event
+#> WARN  [2026-12-28 19:30:53] a test event
 
 # custom values
 y <- LogEvent$new(
@@ -152,11 +130,11 @@ y <- LogEvent$new(
 
 # default output with %f
 print(y)
-#> WARN  [2026-07-21 13:35:40] a gps track  {waypoints: `10`, location: `Austria`}
+#> WARN  [2026-12-28 19:30:53] a gps track  {waypoints: `10`, location: `Austria`}
 
 # proper JSON output with %j
 if (requireNamespace("jsonlite")){
 print(y, fmt = "%L [%t] %m  %j")
 }
-#> WARN  [2026-07-21 13:35:40] a gps track  {"waypoints":10,"location":"Austria"}
+#> WARN  [2026-12-28 19:30:53] a gps track  {"waypoints":10,"location":"Austria"}
 ```

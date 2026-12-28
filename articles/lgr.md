@@ -49,7 +49,7 @@ tf <- tempfile(fileext = ".info")
 lgr$add_appender(AppenderFile$new(tf), name = "file")
 lgr$info("You must think I am joking")
 readLines(tf)
-#> [1] "INFO  [2026-07-21 13:35:46.113] You must think I am joking"
+#> [1] "INFO  [2026-12-28 19:30:58.399] You must think I am joking"
 ```
 
 The various Appenders available in lgr are R6 classes. To instantiate an
@@ -67,10 +67,10 @@ exactly one:
 lgr$appenders$file$set_layout(LayoutFormat$new(timestamp_fmt = "%B %d %T"))
 lgr$info("No, I am quite serious")
 readLines(tf)
-#> [1] "INFO  [2026-07-21 13:35:46.113] You must think I am joking"
-#> [2] "INFO  [July 21 13:35:46] No, I am quite serious"
+#> [1] "INFO  [2026-12-28 19:30:58.399] You must think I am joking"
+#> [2] "INFO  [December 28 19:30:58] No, I am quite serious"
 
-#cleanup
+# cleanup
 unlink(tf)
 ```
 
@@ -82,7 +82,7 @@ analyse your logs later, it’s much better to log to a format like JSON:
 ``` r
 
 # cleanup behind the old Appender
-unlink(tf)  
+unlink(tf)
 lgr$remove_appender("file")
 
 # setup a JSON appender
@@ -95,7 +95,7 @@ JSON is still somewhat human readable
 ``` r
 
 cat(readLines(tf))
-#> {"level":400,"timestamp":"2026-07-21 13:35:46","logger":"root","caller":"eval","msg":"We lived in Styria"}
+#> {"level":400,"timestamp":"2026-12-28 19:30:58","logger":"root","caller":"eval","msg":"We lived in Styria"}
 ```
 
 and easy for machines to parse
@@ -104,7 +104,7 @@ and easy for machines to parse
 
 read_json_lines(tf)
 #>   level           timestamp logger caller                msg
-#> 1   400 2026-07-21 13:35:46   root   eval We lived in Styria
+#> 1   400 2026-12-28 19:30:58   root   eval We lived in Styria
 ```
 
 Many Appenders provide either a `$show()` method and a `$data` active
@@ -116,13 +116,13 @@ binding convenience, and so you do not have to call
 # show is a method and takes some extra arguments, like maximum number of lines
 # to show
 lgr$appenders$json$show()
-#> {"level":400,"timestamp":"2026-07-21 13:35:46","logger":"root","caller":"eval","msg":"We lived in Styria"}
+#> {"level":400,"timestamp":"2026-12-28 19:30:58","logger":"root","caller":"eval","msg":"We lived in Styria"}
 
-# $data always returns a data.frame if available. It is an active binding 
+# $data always returns a data.frame if available. It is an active binding
 # rather than a method, so no extra arguments are possible
-lgr$appenders$json$data  
+lgr$appenders$json$data
 #>   level           timestamp logger caller                msg
-#> 1   400 2026-07-21 13:35:46   root   eval We lived in Styria
+#> 1   400 2026-12-28 19:30:58   root   eval We lived in Styria
 ```
 
 Please note that under the hood, `AppenderJson` is just an
@@ -141,12 +141,12 @@ particularly good at handling most R objects.
 # The default console appender displays custom fields as pseudo-json after the message
 lgr$info("Styria has", poultry = c("capons", "turkeys"))
 
-# JSON can store most R objects quite naturally 
+# JSON can store most R objects quite naturally
 read_json_lines(tf)
 #>   level           timestamp logger caller                msg         poultry
-#> 1   400 2026-07-21 13:35:46   root   eval We lived in Styria            NULL
-#> 2   400 2026-07-21 13:35:46   root   eval         Styria has capons, turkeys
-read_json_lines(tf)$poultry[[2]]  # works because poultry is a list column
+#> 1   400 2026-12-28 19:30:58   root   eval We lived in Styria            NULL
+#> 2   400 2026-12-28 19:30:58   root   eval         Styria has capons, turkeys
+read_json_lines(tf)$poultry[[2]] # works because poultry is a list column
 #> [1] "capons"  "turkeys"
 ```
 
@@ -280,14 +280,14 @@ last event produced by a Logger is stored in its `last_event` field.
 ``` r
 
 lgr$info("Vampire stories are generally located in Styria")
-lgr$last_event  # a summary output of the event
-#> INFO  [2026-07-21 13:35:46] Vampire stories are generally located in Styria
-lgr$last_event$values  # all values stored in the event as a list
+lgr$last_event # a summary output of the event
+#> INFO  [2026-12-28 19:30:58] Vampire stories are generally located in Styria
+lgr$last_event$values # all values stored in the event as a list
 #> $level
 #> [1] 400
 #> 
 #> $timestamp
-#> [1] "2026-07-21 13:35:46 UTC"
+#> [1] "2026-12-28 19:30:58 UTC"
 #> 
 #> $logger
 #> [1] "root"
@@ -324,7 +324,7 @@ lgr$add_appender(AppenderJson$new(tf), "json")
 lgr$info("Processing track", file = "track.gpx", waypoints = 32)
 lgr$appenders$json$data
 #>   level           timestamp logger caller              msg      file waypoints
-#> 1   400 2026-07-21 13:35:46   root   eval Processing track track.gpx        32
+#> 1   400 2026-12-28 19:30:59   root   eval Processing track track.gpx        32
 ```
 
 ### Thresholds & Filters: controlling output detail
@@ -349,7 +349,9 @@ examples:
 
 ``` r
 
-f1 <- function(event) { grepl("bird", event$msg) }
+f1 <- function(event) {
+  grepl("bird", event$msg)
+}
 lgr$set_filters(list(f1))
 
 lgr$info("is it a plane?")
@@ -381,8 +383,8 @@ lgr$info("Another informational message")
 lgr$debug("A debug message not shown by the console appender")
 
 readLines(tf)
-#> [1] "INFO  [2026-07-21 13:35:47.085] Another informational message"                    
-#> [2] "DEBUG [2026-07-21 13:35:47.087] A debug message not shown by the console appender"
+#> [1] "INFO  [2026-12-28 19:30:59.146] Another informational message"                    
+#> [2] "DEBUG [2026-12-28 19:30:59.148] A debug message not shown by the console appender"
 
 # Remove the appender again
 lgr$remove_appender("file")
@@ -461,7 +463,7 @@ create a new LoggerGlue like this:
 lg <- get_logger_glue("glue/logger")
 
 lg$info(
-  "glue automatically ", 
+  "glue automatically ",
   "pastes together unnamed arguments ",
   "and evaluates arbitray expressions inside braces {Sys.Date()}"
 )
@@ -494,11 +496,7 @@ forward one is to use *setters* to specify the Loggers properties.
 ``` r
 
 lg <- get_logger("test")
-lg$config(NULL)  # resets logger to unconfigured state
-#> <Logger> [all] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [info] -> console
+lg$config(NULL) # resets logger to unconfigured state
 lg$set_threshold("fatal")
 ```
 
@@ -522,42 +520,271 @@ lg$config(list(
   propagate = FALSE,
   appenders = AppenderConsole$new(threshold = "info")
 ))
-#> <Logger> [info] test
-#> 
-#> appenders:
-#>   [[1]]: <AppenderConsole> [info] -> console
 ```
 
-### With YAML or JSON
+### With a config file (YAML or JSON)
 
-You can use YAML and JSON config files with lgr.
+The functions above configure a single Logger. To configure the logging
+of a whole project, describe it in one YAML or JSON file and call
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+**once at the start of your script**:
 
 ``` r
 
-lg$config("path/to/config.yaml")
-lg$config("path/to/config.json")
+lgr::load_config("path/to/config.yaml")
 ```
 
-You can also pass in YAML/JSON directly as a character string (or vector
-with one element per line)
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+also accepts a YAML/JSON string or an equivalent `list`:
 
 ``` r
 
-# Via YAML
 cfg <- "
-  Logger:
+layouts:
+  text:
+    class: LayoutFormat
+    fmt: '%L [%t] %c - %m'
+
+appenders:
+  console:
+    class: AppenderConsole
     threshold: info
-    propagate: false
-    appenders:
-      AppenderConsole:
-        threshold: info
+    layout: text
+
+loggers:
+  root:
+    threshold: info
+    appenders: [console]
+  noisypkg:
+    threshold: off
 "
-lg$config(cfg)
-#> <Logger> [info] test
+load_config(cfg)
+lgr$info("hello")
+get_logger("noisypkg")$fatal("this is not logged")
+```
+
+lgr expects one complete config per deployment. **What is not in the
+config does not exist:** all loggers that are not listed, including the
+root logger, are reset, and so are the settings that a listed logger
+does not specify. The result does not depend on what was configured
+before. If a config attaches no appenders to any logger, lgr warns that
+nothing will be logged.
+
+Packages should never call
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md);
+how to log is up to the user of a package.
+
+#### Example configs
+
+lgr comes with example configs that you can use as a starting point:
+
+``` r
+
+list.files(system.file("configs", package = "lgr"))
+#> [1] "advanced.yaml"   "minimal.yaml"    "production.yaml"
+```
+
+- `minimal.yaml` is the smallest useful config, for a first try.
+- `production.yaml` is a starting point for real projects. It logs to
+  the console and to a JSON file.
+- `advanced.yaml` shows toggles, functions and injected values.
+
+Copy one into your project and adapt it:
+
+``` r
+
+file.copy(
+  system.file("configs", "production.yaml", package = "lgr"),
+  "logging.yaml"
+)
+```
+
+Relative paths in a config refer to the working directory, not to the
+directory of the config file. See
+[`?config`](https://s-fleck.github.io/lgr/reference/config.md) for
+details.
+
+#### Default config
+
+Without arguments,
+[`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+applies the config given by the option `lgr.default_config`, or else by
+the environment variable `LGR_DEFAULT_CONFIG`. If neither is set, it
+calls
+[`basic_config()`](https://s-fleck.github.io/lgr/reference/basic_config.md).
+The same script can therefore use a config file in production, and log
+to the console on a development machine:
+
+``` r
+
+lgr::load_config()
+```
+
+`LGR_DEFAULT_CONFIG` has no effect without this call. Just loading lgr
+does not apply the default config.
+
+There is also a default *threshold*, given by the option
+`lgr.default_threshold` or the environment variable
+`LGR_DEFAULT_THRESHOLD`. It is meant for changing the level of scripts
+that use lgr without a config, and has no effect on configs. To change
+the level of a config from outside, use `threshold: ${LOG_LEVEL:-info}`
+in the config.
+
+#### Format reference
+
+All keys are optional.
+
+- `version`: must be `1`, which is also the default.
+- `layouts`, `filters`, `appenders`: mappings from a name of your choice
+  to a component definition. That is a mapping with a `class`, such as
+  `AppenderConsole`; the other keys are the arguments of its
+  constructor. Use `pkg::Class` for classes from other packages, for
+  example `lgrExtra::AppenderDynatrace`.
+- `loggers`: a mapping from logger name (`root`, or names such as
+  `app/db`) to a logger definition with any of the keys `threshold`,
+  `appenders`, `filters`, `propagate` and `exception_handler`.
+- `$schema`: the JSON Schema for editors, see [Validation](#validation).
+  It is ignored by lgr.
+
+Appenders, filters and layouts can be referenced by name or defined
+inline where they are used. All references to a named component share
+the same object.
+
+Use `threshold: off` to silence a logger. To disable a component, set
+`enabled: false`; it is then not created, and references to it are
+dropped.
+
+Functions, for example filters, are given by name with
+`{ ref: "pkg::name" }`. If the config is a `list`, it can also contain
+the functions themselves:
+
+``` r
+
+load_config(list(
+  loggers = list(
+    root = list(
+      appenders = list(class = "AppenderConsole"),
+      filters = list(function(event) !grepl("secret", event$msg)),
+      exception_handler = list(ref = "lgr::default_exception_handler")
+    )
+  )
+))
+lgr$info("a secret message")
+lgr$info("a public message")
+```
+
+Please refer to
+[`?config`](https://s-fleck.github.io/lgr/reference/config.md) for
+details.
+
+#### Environment variables
+
+Strings may contain `${VAR}`, or `${VAR:-default}` to use a default if
+`VAR` is unset or empty. If a value consists only of a variable, it is
+converted to a number or boolean if possible. Use `$${...}` for a
+literal `${...}`.
+
+``` r
+
+cfg <- "
+appenders:
+  console:
+    class: AppenderConsole
+  metrics:
+    class: AppenderFile
+    enabled: ${METRICS_ENABLED:-false}
+    file: ${METRICS_FILE}
+
+loggers:
+  root:
+    threshold: ${LOG_LEVEL:-info}
+    appenders: [console, metrics]
+"
+
+Sys.setenv(LOG_LEVEL = "warn")
+load_config(cfg)
+lgr
+#> <LoggerRoot> [warn] root
 #> 
 #> appenders:
-#>   AppenderConsole: <AppenderConsole> [info] -> console
+#>   console: <AppenderConsole> [all] -> console
+Sys.unsetenv("LOG_LEVEL")
 ```
+
+`METRICS_FILE` does not have to be set in this example, because the
+appender is disabled.
+
+#### Validation
+
+A config is checked before any logger is modified, so an invalid config
+never leaves loggers half-configured. Errors name the file and the
+location of the problem. Use
+[`validate_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+to check a config without applying it, for example in a CI pipeline:
+
+``` r
+
+validate_config(list(
+  appenders = list(console = list(class = "AppenderConsole")),
+  loggers = list(root = list(appenders = "consle"))
+))
+#> Error:
+#> ! Invalid lgr config (1 issue(s)):
+#>   - [loggers.root.appenders] Unknown appender reference 'consle'. Did you mean 'console'?
+```
+
+lgr also ships a [JSON Schema](https://json-schema.org/) for
+autocompletion and validation in editors. To connect it in a YAML file,
+add this comment as the first line. It is read by the YAML extension of
+VS Code, among others:
+
+``` yaml
+# yaml-language-server: $schema=https://s-fleck.github.io/lgr/lgr-config-schema.json
+```
+
+In a JSON file, use the top-level key `$schema`:
+
+``` json
+{
+  "$schema": "https://s-fleck.github.io/lgr/lgr-config-schema.json",
+  "loggers": {
+    "root": {
+      "appenders": { "class": "AppenderConsole" }
+    }
+  }
+}
+```
+
+The published schema belongs to the newest version of lgr. The path of
+the one that matches your installed version is returned by
+[`config_schema_file()`](https://s-fleck.github.io/lgr/reference/config_schema_file.md).
+
+#### Security
+
+Configs are trusted input, like R scripts. They can create objects of
+any class from any installed package and refer to any function, and
+layouts such as `LayoutGlue` evaluate R code. Do not load configs from
+sources that you would not run a script from.
+
+#### Migrating from older config formats
+
+Versions of lgr before 0.6.0 had an experimental config system with
+different formats.
+
+- Replace the top-level key `Logger:` with `loggers: { root: { ... } }`.
+- Replace implicit class names with the key `class`:
+  `AppenderConsole: { threshold: info }` becomes
+  `{ class: AppenderConsole, threshold: info }`.
+- Call
+  [`lgr::load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  at the start of scripts that rely on `LGR_DEFAULT_CONFIG` or
+  `lgr.default_config`.
+- `$config()` only accepts `NULL` or a list of settings for a single
+  logger, such as `lg$config(list(appenders = AppenderConsole$new()))`.
+  Use
+  [`load_config()`](https://s-fleck.github.io/lgr/reference/load_config.md)
+  for everything else, e.g. `load_config("config.yaml")` instead of
+  `lgr$config("config.yaml")`.
 
 ## Examples
 
@@ -635,14 +862,14 @@ read the logfile.
 ``` r
 
 lg$appenders$json$data
-# same as 
+# same as
 read_json_lines(tf)
 ```
 
     #>   level           timestamp logger caller             msg  field numbers  use
-    #> 1   400 2026-07-21 13:35:47   test   eval JSON naturally  custom    NULL <NA>
-    #> 2   400 2026-07-21 13:35:47   test   eval supports custom   <NA> 1, 2, 3 <NA>
-    #> 3   400 2026-07-21 13:35:47   test   eval      log fields   <NA>    NULL JSON
+    #> 1   400 2026-12-28 19:31:00   test   eval JSON naturally  custom    NULL <NA>
+    #> 2   400 2026-12-28 19:31:00   test   eval supports custom   <NA> 1, 2, 3 <NA>
+    #> 3   400 2026-12-28 19:31:00   test   eval      log fields   <NA>    NULL JSON
 
 JSON is also human readable, though this vignette does not transport
 that fact very well because of the lack of horizontal space.
@@ -654,18 +881,14 @@ lg$appenders$json$show()
 cat(readLines(tf), sep = "\n")
 ```
 
-    #> {"level":400,"timestamp":"2026-07-21 13:35:47","logger":"test","caller":"eval","msg":"JSON naturally ","field":"custom"}
-    #> {"level":400,"timestamp":"2026-07-21 13:35:47","logger":"test","caller":"eval","msg":"supports custom","numbers":[1,2,3]}
-    #> {"level":400,"timestamp":"2026-07-21 13:35:47","logger":"test","caller":"eval","msg":"log fields","use":"JSON"}
+    #> {"level":400,"timestamp":"2026-12-28 19:31:00","logger":"test","caller":"eval","msg":"JSON naturally ","field":"custom"}
+    #> {"level":400,"timestamp":"2026-12-28 19:31:00","logger":"test","caller":"eval","msg":"supports custom","numbers":[1,2,3]}
+    #> {"level":400,"timestamp":"2026-12-28 19:31:00","logger":"test","caller":"eval","msg":"log fields","use":"JSON"}
 
 ``` r
 
 # cleanup
 lg$config(NULL)
-#> <Logger> [all] test
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [info] -> console
 unlink(tf)
 ```
 
@@ -683,28 +906,27 @@ tf <- tempfile(fileext = ".log")
 lg <- get_logger("test")$
   set_propagate(FALSE)$
   set_appenders(list(rotating = AppenderFileRotating$new(
-    file = tf, 
-    size = "10 kb",
-    max_backups = 5))
-  )
-#> Superclass AppenderFile has cloneable=FALSE, but subclass AppenderFileRotating has cloneable=TRUE. A subclass cannot be cloneable when its superclass is not cloneable, so cloning will be disabled for AppenderFileRotating.
+  file = tf,
+  size = "10 kb",
+  max_backups = 5
+)))
 
 for (i in 1:100) lg$info(paste(LETTERS, sep = "-"))
 
 # display info on the backups of tf
 lg$appenders$rotating$backups
-#>                                     path             name sfx ext  size isdir
-#> 1 /tmp/RtmpfWAOYh/file1d5d774c108f.1.log file1d5d774c108f   1 log 10608 FALSE
-#> 2 /tmp/RtmpfWAOYh/file1d5d774c108f.2.log file1d5d774c108f   2 log 10608 FALSE
-#> 3 /tmp/RtmpfWAOYh/file1d5d774c108f.3.log file1d5d774c108f   3 log 10608 FALSE
-#> 4 /tmp/RtmpfWAOYh/file1d5d774c108f.4.log file1d5d774c108f   4 log 10608 FALSE
-#> 5 /tmp/RtmpfWAOYh/file1d5d774c108f.5.log file1d5d774c108f   5 log 10608 FALSE
+#>                                    path            name sfx ext  size isdir
+#> 1 /tmp/RtmpYULysW/file1d503c81f16.1.log file1d503c81f16   1 log 10608 FALSE
+#> 2 /tmp/RtmpYULysW/file1d503c81f16.2.log file1d503c81f16   2 log 10608 FALSE
+#> 3 /tmp/RtmpYULysW/file1d503c81f16.3.log file1d503c81f16   3 log 10608 FALSE
+#> 4 /tmp/RtmpYULysW/file1d503c81f16.4.log file1d503c81f16   4 log 10608 FALSE
+#> 5 /tmp/RtmpYULysW/file1d503c81f16.5.log file1d503c81f16   5 log 10608 FALSE
 #>   mode               mtime               ctime               atime  uid  gid
-#> 1  644 2026-07-21 13:35:48 2026-07-21 13:35:48 2026-07-21 13:35:48 1001 1001
-#> 2  644 2026-07-21 13:35:48 2026-07-21 13:35:48 2026-07-21 13:35:48 1001 1001
-#> 3  644 2026-07-21 13:35:48 2026-07-21 13:35:48 2026-07-21 13:35:48 1001 1001
-#> 4  644 2026-07-21 13:35:48 2026-07-21 13:35:48 2026-07-21 13:35:48 1001 1001
-#> 5  644 2026-07-21 13:35:48 2026-07-21 13:35:48 2026-07-21 13:35:48 1001 1001
+#> 1  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
+#> 2  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
+#> 3  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
+#> 4  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
+#> 5  644 2026-12-28 19:31:00 2026-12-28 19:31:00 2026-12-28 19:31:00 1001 1001
 #>    uname grname index
 #> 1 runner runner     1
 #> 2 runner runner     2
@@ -719,7 +941,7 @@ lg$appenders$rotating$backups
 #> [11] uid    gid    uname  grname index 
 #> <0 rows> (or 0-length row.names)
 
-#cleanup
+# cleanup
 unlink(tf)
 ```
 
@@ -735,7 +957,7 @@ thresholds for each package.
 # The logger name should be the same as the package name
 tf <- tempfile()
 lg <- get_logger("mypackage")
-lg$add_appender(AppenderFile$new(tf))  
+lg$add_appender(AppenderFile$new(tf))
 ```
 
 The [`print()`](https://rdrr.io/r/base/print.html) method for Loggers
@@ -744,13 +966,13 @@ gives a nice overview of the newly created Logger:
 ``` r
 
 print(lg)
-#> <Logger> [all] mypackage
+#> <Logger> [info] mypackage
 #> 
 #> appenders:
-#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpfWAOYh/file1d5d711b5469
+#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpYULysW/file1d504b393aa1
 #> 
 #> inherited appenders:
-#>   console: <AppenderConsole> [info] -> console
+#>   console: <AppenderConsole> [all] -> console
 ```
 
 This tells us that `lg` logs all events of at least level `info`. It
@@ -781,10 +1003,10 @@ inherit any Appenders anymore
 ``` r
 
 print(lg)
-#> <Logger> [all] mypackage
+#> <Logger> [info] mypackage
 #> 
 #> appenders:
-#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpfWAOYh/file1d5d711b5469
+#>   [[1]]: <AppenderFile> [all] -> /tmp/RtmpYULysW/file1d504b393aa1
 ```
 
 Consequently, `lg` no longer outputs log messages to he console
@@ -798,10 +1020,6 @@ lg$info("Nothing to see here")
 
 # cleanup
 lg$config(NULL)
-#> <Logger> [all] mypackage
-#> 
-#> inherited appenders:
-#>   console: <AppenderConsole> [info] -> console
 unlink(tf)
 ```
 
@@ -826,14 +1044,15 @@ lg$
   set_threshold(NA)$
   set_propagate(FALSE)$
   set_appenders(
-    AppenderBuffer$new(
+  AppenderBuffer$new(
     threshold = NA,
     buffer_size = 5, # can hold 5 events, the 6th will trigger flushing
     flush_on_exit = FALSE,
     flush_on_rotate = FALSE,
     flush_threshold = "error",
     appenders = AppenderConsole$new(threshold = NA)
-  ))
+  )
+)
 
 # The for loop below stores 8 log events in the Buffer
 for (nm in month.name[1:8]) lg$debug("%s", nm)
@@ -861,13 +1080,13 @@ lg <- get_logger("db_logger")
 lg$
   set_propagate(FALSE)$
   add_appender(
-    name = "db", 
-    lgrExtra::AppenderDbi$new(
-      conn = DBI::dbConnect(RSQLite::SQLite()),
-      table = "log",
-      buffer_size = 2L
-    )
+  name = "db",
+  lgrExtra::AppenderDbi$new(
+    conn = DBI::dbConnect(RSQLite::SQLite()),
+    table = "log",
+    buffer_size = 2L
   )
+)
 
 lg$info("Logging to databases uses a buffer")
 lg$info("As the buffer size is 2, no insert took place till now")
@@ -886,11 +1105,11 @@ series of log calls.
 ``` r
 
 # setup an example function
-clean   <- function() lgr$info("cleaning data")
+clean <- function() lgr$info("cleaning data")
 process <- function() lgr$info("processing data")
-output  <- function() lgr$info("outputing data")
+output <- function() lgr$info("outputing data")
 
-analyze <- function(){
+analyze <- function() {
   clean()
   process()
   output()
@@ -903,7 +1122,7 @@ provides a convenient wrapper to inject values into log calls.
 ``` r
 
 with_log_value(
-  list(dataset_id = "dataset1"), 
+  list(dataset_id = "dataset1"),
   analyze()
 )
 ```
@@ -914,10 +1133,10 @@ comfortable for use within functions.
 
 ``` r
 
-analyze <- function(id = "dataset1"){
+analyze <- function(id = "dataset1") {
   lgr$add_filter(FilterInject$new(dataset_id = id), name = "inject")
   on.exit(lgr$remove_filter("inject"))
-  
+
   clean()
   process()
   output()
@@ -957,10 +1176,10 @@ package:
 ``` r
 
 # mypackage/R/mypackage-package.R
-.onLoad <- function(...){
+.onLoad <- function(...) {
   assign(
-    "lg",  # the recommended name for a logger object
-    lgr::get_logger(name = "mypackage"),  # should be the same as the package name
+    "lg", # the recommended name for a logger object
+    lgr::get_logger(name = "mypackage"), # should be the same as the package name
     envir = parent.env(environment())
   )
 }
@@ -993,10 +1212,13 @@ this vignette).
 # install.packages("this.path")
 
 lg <- get_logger("srcfile")
-lg$add_filter(function(event){
-  tryCatch({
-    event$srcfile <- this.path::this.path()
-  }, error = function(e) NULL)
+lg$add_filter(function(event) {
+  tryCatch(
+    {
+      event$srcfile <- this.path::this.path()
+    },
+    error = function(e) NULL
+  )
   TRUE
 })
 ```
